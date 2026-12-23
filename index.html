@@ -113,14 +113,17 @@
   .recipe-card:not(.menu-excluded) { background: var(--green-lighter); border-color: var(--green-dark); }
   .recipe-card.menu-excluded { border-color: #ccc; }
   .recipe-card.menu-excluded > *:not(.menu-toggle) { filter: grayscale(1); opacity: .65; }
+  .recipe-card { position: relative; }
+  .recipe-card h3 { padding-right: 34px; }
   .menu-toggle {
-    align-self: flex-start; font-family: inherit;
-    font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
-    border: 1px solid var(--border); background: #fff; color: var(--text-soft);
-    cursor: pointer; user-select: none; transition: all .15s;
+    position: absolute; top: 4px; right: 5px; width: 40px; height: 40px; padding: 8px;
+    border: none; border-radius: 10px; background: none; color: #7b8880; cursor: pointer; transition: background .15s;
   }
-  .menu-toggle:hover { border-color: var(--green); }
-  .menu-toggle.is-on { background: var(--green-light); border-color: var(--green); color: var(--green-dark); }
+  .menu-toggle:hover { background: rgba(75,143,92,0.15); }
+  .menu-toggle svg { display: block; width: 24px; height: 24px; }
+  .menu-toggle.is-on { color: var(--green-dark); }
+  .menu-toggle .eye-off, .menu-toggle.is-on .eye { display: block; }
+  .menu-toggle .eye, .menu-toggle.is-on .eye-off { display: none; }
   .recipe-card .card-actions { display: flex; gap: 14px; justify-content: flex-end; margin-top: 2px; padding-top: 6px; border-top: 1px dashed var(--border); }
   .recipe-card .del { background: none; border: none; color: var(--text-soft); font-size: 11.5px; cursor: pointer; padding: 0; font-weight: 600; }
   .recipe-card .del:hover { color: var(--green-dark); }
@@ -329,6 +332,18 @@
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <g id="icon-eye" fill="none" stroke="currentColor" stroke-width="35" stroke-linejoin="round">
+    <path d="M26 256Q256 22 486 256Q256 490 26 256Z"/><circle cx="256" cy="256" r="65.5"/>
+  </g>
+  <mask id="icon-eye-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+    <path fill="#fff" d="M0 0H512V512H0Z"/><path stroke="#000" stroke-width="32" d="M557 0L0 557"/>
+  </mask>
+  <g id="icon-eye-off" fill="none" stroke="currentColor" stroke-width="32" stroke-linejoin="round">
+    <g mask="url(#icon-eye-gap)"><path d="M17 256Q256 -32 495 256Q256 544 17 256Z"/><circle cx="256" cy="256" r="80"/></g>
+    <path stroke-linecap="round" d="M432 80L80 432"/>
+  </g>
+</svg>
 <div id="appLoadingOverlay" style="position:fixed;inset:0;background:#fbfdfb;z-index:999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
   <div style="font-size:28px;">🌿</div>
   <div style="color:#5c6b60;font-size:14px;">Cargando recetas desde Google Sheets…</div>
@@ -1410,7 +1425,7 @@ function renderRecipes() {
   list.forEach((r) => {
     const inMenu = r.inMenu !== false;
     const card = document.createElement("div");
-    card.className = "recipe-card" + (r.custom ? " custom" : "") + (inMenu ? "" : " menu-excluded");
+    card.className = "recipe-card" + (r.custom ? " custom" : "");
     const mealTags = r.meals.map(m => `<span class="tag meal">${m}</span>`).join("");
     const catTags = r.cats.map(c => `<span class="tag cat">${c}</span>`).join("");
     const originTag = `<span class="tag origin" title="${escapeHtml(r.source||originOf(r))}">${escapeHtml(originOf(r))}</span>`;
@@ -1418,7 +1433,10 @@ function renderRecipes() {
     const audienceTag = aud.length === 1 ? `<span class="tag audience">${aud[0] === "Niños" ? "Solo niños" : "Solo adultos"}</span>` : "";
     card.innerHTML = `
       <h3>${escapeHtml(r.name)}</h3>
-      <button type="button" class="menu-toggle${inMenu ? " is-on" : ""}" title="Si la excluyes, esta receta no se propondrá al generar el menú aleatorio (sí puedes seguir escribiéndola a mano en un día)">En el menú aleatorio</button>
+      <button type="button" class="menu-toggle">
+        <svg class="eye" viewBox="0 0 512 512" aria-hidden="true"><use href="#icon-eye"/></svg>
+        <svg class="eye-off" viewBox="0 0 512 512" aria-hidden="true"><use href="#icon-eye-off"/></svg>
+      </button>
       <div class="tag-row">${mealTags}${catTags}${originTag}${audienceTag}</div>
       <div class="desc">${escapeHtml(r.desc||"")}</div>
       ${r.ingredients && r.ingredients.length ? `<div class="ingredients"><b>Ingredientes:</b> ${r.ingredients.join(", ")}</div>` : ""}
@@ -1427,18 +1445,23 @@ function renderRecipes() {
       <div class="card-actions"></div>
     `;
     const menuToggle = card.querySelector(".menu-toggle");
+    const showInMenu = on => {
+      card.classList.toggle("menu-excluded", !on);
+      menuToggle.classList.toggle("is-on", on);
+      menuToggle.title = on ? "Sale en el menú aleatorio. Pulsa para ocultarla." : "Oculta: no sale en el menú aleatorio. Pulsa para mostrarla.";
+      menuToggle.setAttribute("aria-label", menuToggle.title);
+    };
+    showInMenu(inMenu);
     menuToggle.onclick = async () => {
       const newValue = !(r.inMenu !== false);
       // Actualización optimista: cambia el color al instante y guarda en
       // segundo plano; si el guardado falla, se revierte visualmente.
       r.inMenu = newValue;
-      card.classList.toggle("menu-excluded", !newValue);
-      menuToggle.classList.toggle("is-on", newValue);
+      showInMenu(newValue);
       const ok = await updateRecipeRemote(Object.assign({}, r, { inMenu: newValue }));
       if (!ok) { // el error ya se ha avisado dentro de postToSheet()
         r.inMenu = !newValue;
-        card.classList.toggle("menu-excluded", newValue);
-        menuToggle.classList.toggle("is-on", !newValue);
+        showInMenu(!newValue);
       }
     };
     const actions = card.querySelector(".card-actions");
