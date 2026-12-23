@@ -44,12 +44,13 @@ index.html  ──fetch/POST──>  Google Apps Script (Web App)  ──lee/esc
 - Cada receta del **Recetario** tiene un botón 🎲 en la esquina de su
   tarjeta para incluirla o excluirla del menú aleatorio, sin entrar a
   editarla. Si la excluyes, toda la tarjeta se pone en blanco y negro y esa
-  receta deja de proponerse al pulsar "🎲 Generar menú aleatorio" en Menú
+  receta deja de proponerse al pulsar "Generar menú aleatorio" en Menú
   mensual — pero sigue apareciendo en el recetario y puedes seguir
   escribiéndola a mano en cualquier día. Las recetas que no tengan este
   campo (las que ya tenías antes de este cambio) se consideran incluidas
   por defecto.
-- "🎲 Generar menú aleatorio" sigue estas reglas de la pauta de la
+- "Generar menú aleatorio" rellena solo los días vacíos que se ven en pantalla
+  (la semana o el mes) y sigue estas reglas de la pauta de la
   nutricionista (la comida del cole de los niños nunca cuenta):
   - **Ternera como mucho una vez cada 10 días.** Cuenta cualquier receta con
     "ternera", "vaca", "vacuno" o "buey" en el nombre o los ingredientes, y
@@ -68,22 +69,24 @@ index.html  ──fetch/POST──>  Google Apps Script (Web App)  ──lee/esc
 - El día del **Menú mensual** se divide en Desayuno, Comida (niños con
   primero/segundo/guarnición/postre, adultos solo con primero/segundo),
   Merienda y Cena (niños y adultos, cada uno con primero/segundo).
-- **Menú mensual** muestra siempre semanas completas (Lunes-Domingo), no
+- La app se abre en **Menú mensual** con la semana actual. El selector
+  Semana / Mes cambia lo que se ve, y las flechas pasan a la anterior o la
+  siguiente. "Exportar a PDF" imprime lo que haya en pantalla.
+- La vista de mes de **Menú mensual** muestra siempre semanas completas (Lunes-Domingo), no
   solo el mes natural: si la última semana de un mes cae en el mes
   siguiente (o la primera en el anterior), esos días también se ven y se
   pueden editar — se guardan en el mes al que realmente pertenecen. Esos
   días no se rellenan nunca automáticamente con el menú de los niños,
-  porque ese dato es siempre específico de cada mes. Hay un checkbox "Solo
-  semana actual" para no ver todo el mes de golpe, y cada semana tiene un
+  porque ese dato es siempre específico de cada mes. Cada semana tiene un
   botón "🛒 Ver compra de esta semana" que lleva directamente a la Lista de
   la compra con esa semana ya seleccionada.
 - Desde **Menú mensual** el menú de los niños (comida y cena) se ve pero no
   se puede editar — aparece en gris. Para corregirlo hay que ir a **Menú
-  niños (cole)**, que es la única pestaña desde la que se edita de verdad
+  niños**, que es la única pestaña desde la que se edita de verdad
   (evita tocarlo sin querer al planificar la comida de los adultos).
-- **Menú mensual** y **Menú niños** se abren por defecto en el último mes
-  que tenga cargado el menú del cole (no en el mes más antiguo guardado en
-  la Sheet).
+- **Menú niños** se abre en el mes actual si ya tiene cargado el menú del
+  cole; si no, en el último que lo tenga. **Lista de la compra** se abre en la
+  semana actual.
 - **Agenda**: calendario mensual con notas por día (hora opcional). Al elegir
   un día se ven también los pendientes que vencen ese día y su menú. No manda
   avisos al móvil ni tiene eventos que se repitan.

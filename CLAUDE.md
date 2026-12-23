@@ -76,7 +76,7 @@ queso fresco de cabra con nueces, yogur de cabra.
    cúrcuma+jengibre, cúrcuma+comino, romero, mostaza, tahini, yogur…).
 
 ### En la app
-"Generar menú aleatorio" (`generateRandomMonth` en `index.html`) aplica
+"Generar menú aleatorio" (`generateRandomMenu` en `index.html`) aplica
 estas reglas de la pauta (bloque "Reglas de la pauta de la nutricionista"):
 ternera como mucho una vez cada 10 días (`TERNERA_MIN_GAP_DAYS`; incluye
 carne picada/albóndigas/hamburguesas sin especificar), máximo 2 piezas de
@@ -103,7 +103,7 @@ usabilidad más abajo).
   lista como ítem "(plato manual del menú)" en vez de tirar de sus
   ingredientes — sin aviso. Tenerlo en cuenta al escribir el menú a mano
   o al decidir si merece la pena mejorar el matching.
-- En "Menú niños (cole)" los días de desbordamiento de semana fuera del
+- En "Menú niños" los días de desbordamiento de semana fuera del
   mes natural se muestran como huecos completamente en blanco
   (`day-card.out`), a diferencia de "Menú mensual" que sí los muestra
   con fecha y "+ Añadir". Es intencional en el código pero visualmente

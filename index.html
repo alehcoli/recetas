@@ -159,14 +159,17 @@
   .menu-controls .left, .menu-controls .right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .week { margin-bottom: 20px; }
   .week-header { display: flex; justify-content: flex-end; margin-bottom: 6px; }
-  .week-filter-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-soft); cursor: pointer; user-select: none; }
-  .week-filter-toggle input { width: 15px; height: 15px; }
-  .week-grid { display: grid; grid-template-columns: repeat(7, minmax(170px, 1fr)); gap: 12px; }
+  .period-nav { display: flex; align-items: center; gap: 8px; }
+  .period-title { font-size: 17px; font-weight: 700; color: var(--green-dark); min-width: 195px; text-align: center; }
+  .segmented { display: inline-flex; background: var(--green-light); border-radius: 9px; padding: 3px; }
+  .segmented button { border: none; background: transparent; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--green-dark); padding: 7px 16px; border-radius: 7px; cursor: pointer; }
+  .segmented button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 3px rgba(20,30,22,.18); }
+  .week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
   .day-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; position: relative; min-height: 90px; }
   .day-card .day-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; gap: 6px; }
   .day-card .day-head .dow { font-weight: 700; color: var(--green-dark); font-size: 13px; text-transform: uppercase; }
   .day-card .day-head .num { font-size: 12px; color: var(--text-soft); display:block; }
-  .day-card .edit-btn { border: none; background: var(--green-light); color: var(--green-dark); font-size: 11px; border-radius: 6px; padding: 3px 8px; cursor: pointer; }
+  .day-card .edit-btn { border: none; background: var(--green-light); color: var(--green-dark); font-size: 11px; border-radius: 6px; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
   .day-card .edit-btn:hover { background: var(--green); color: #fff; }
   .holiday-badge { display: inline-block; font-size: 11px; background: var(--orange-light); color: #a8601a; border-radius: 6px; padding: 3px 7px; font-weight: 700; margin-bottom: 6px; }
   .meal-block { margin-bottom: 7px; }
@@ -180,6 +183,7 @@
   .meal-line.adults b { color: var(--blue); }
   .day-cats { font-size: 11.5px; color: var(--text-soft); margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--border); }
   .day-cats .tag { font-size: 10.5px; padding: 2px 7px; margin: 3px 4px 0 0; display: inline-block; }
+  .day-card.is-today { border-color: var(--green-dark); box-shadow: 0 0 0 1px var(--green-dark); }
   .day-card.out { background: transparent; border: none; min-height: 0; }
   .day-card.adjacent-month { border-style: dashed; opacity: .85; }
   .day-card.blank-day { display: flex; align-items: center; justify-content: center; min-height: 90px; }
@@ -232,7 +236,6 @@
   .shared-form .field { margin-bottom: 0; }
   .shared-form .grow { flex: 1 1 220px; }
   .agenda-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
-  .agenda-title { font-size: 17px; font-weight: 700; color: var(--green-dark); min-width: 165px; text-align: center; }
   .agenda-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
   .agenda-dow { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-soft); text-align: center; }
   .agenda-cell {
@@ -284,8 +287,16 @@
 
   footer.note { margin-top: 30px; font-size: 12px; color: var(--text-soft); text-align: center; }
 
-  @media (max-width: 720px) {
+  @media (max-width: 1100px) {
     .week-grid { grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); }
+  }
+  @media (max-width: 720px) {
+    .menu-controls .left, .menu-controls .right { width: 100%; }
+    .period-nav { width: 100%; }
+    .period-title { flex: 1; min-width: 0; font-size: 16px; }
+    .menu-controls .segmented { width: 100%; }
+    .menu-controls .segmented button { flex: 1; }
+    .menu-controls .right .btn { flex: 1; }
     nav.tabs { flex-wrap: nowrap; overflow-x: auto; }
     nav.tabs button { flex: 0 0 auto; white-space: nowrap; }
     .agenda-cell { min-height: 52px; padding: 5px; align-items: center; }
@@ -334,18 +345,18 @@
   </div>
 
   <nav class="tabs no-print">
-    <button class="tab-btn active" data-tab="recetario">Recetario</button>
-    <button class="tab-btn" data-tab="menu">Menú mensual</button>
+    <button class="tab-btn active" data-tab="menu">Menú mensual</button>
+    <button class="tab-btn" data-tab="recetario">Recetario</button>
     <button class="tab-btn" data-tab="agenda">Agenda</button>
     <button class="tab-btn" data-tab="pendientes">Pendientes<span class="tab-count" id="tasksTabCount" hidden></span></button>
-    <button class="tab-btn" data-tab="kids">Menú niños (cole)</button>
+    <button class="tab-btn" data-tab="kids">Menú niños</button>
     <button class="tab-btn" data-tab="compra">Lista de la compra</button>
     <button class="tab-btn" data-tab="congelados">Congelados</button>
     <button class="tab-btn" data-tab="temporada">Temporada</button>
   </nav>
 
   <!-- RECETARIO -->
-  <section class="panel active" id="panel-recetario">
+  <section class="panel" id="panel-recetario">
     <div class="toolbar">
       <div class="search-row">
         <input type="text" id="searchInput" placeholder="Buscar receta (ej. merluza, garbanzos, tortilla...)">
@@ -370,18 +381,23 @@
   </section>
 
   <!-- MENU MENSUAL -->
-  <section class="panel" id="panel-menu">
+  <section class="panel active" id="panel-menu">
     <div class="menu-controls no-print">
       <div class="left">
-        <select id="monthSelect"></select>
-        <label class="week-filter-toggle">
-          <input type="checkbox" id="onlyCurrentWeekToggle">
-          Solo semana actual
-        </label>
+        <div class="period-nav">
+          <button class="btn secondary" id="menuPrev"></button>
+          <div class="period-title" id="menuTitle" aria-live="polite"></div>
+          <button class="btn secondary" id="menuNext"></button>
+          <button class="btn secondary" id="menuToday">Hoy</button>
+        </div>
+        <div class="segmented" role="group" aria-label="Qué se muestra">
+          <button type="button" data-mode="week">Semana</button>
+          <button type="button" data-mode="month">Mes</button>
+        </div>
       </div>
       <div class="right">
-        <button class="btn secondary" id="randomMenuBtn">🎲 Generar menú aleatorio</button>
-        <button class="btn blue" id="exportPdfBtn">🖨️ Exportar a PDF</button>
+        <button class="btn secondary" id="randomMenuBtn">Generar menú aleatorio</button>
+        <button class="btn blue" id="exportPdfBtn">Exportar a PDF</button>
       </div>
     </div>
     <div id="monthContent"></div>
@@ -436,9 +452,9 @@
   <section class="panel" id="panel-agenda">
     <div class="shared-setup" hidden></div>
     <div class="menu-controls no-print">
-      <div class="left">
+      <div class="period-nav">
         <button class="btn secondary" id="agendaPrev" aria-label="Mes anterior">‹</button>
-        <div class="agenda-title" id="agendaTitle" aria-live="polite"></div>
+        <div class="period-title" id="agendaTitle" aria-live="polite"></div>
         <button class="btn secondary" id="agendaNext" aria-label="Mes siguiente">›</button>
         <button class="btn secondary" id="agendaToday">Hoy</button>
       </div>
@@ -783,6 +799,7 @@ function getAllOrigins() {
   return ordered;
 }
 const MONTH_NAMES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+function shortMonth(month) { return MONTH_NAMES[month].slice(0, 3).toLowerCase(); }
 const DOW_NAMES = ["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
 
 const STORES = ["Mercadona","Bonarea","Aldi","Lidl","BM","Frutería"];
@@ -952,7 +969,7 @@ let tasks = [];        // [{id,text,done,owner,dueDate:"YYYY-MM-DD"|"",category}
 let sharedReady = false; // false si el Code.gs publicado aún no conoce la agenda ni los pendientes
 let sharedEdits = 0;   // sube con cada cambio local, para descartar recargas que empezaron antes
 let appOffline = false; // true si se está mostrando la copia de caché por fallo de conexión
-let currentMonthKey = null; // se fija en applyLoadedData(), una vez cargados los datos
+let currentMonthKey = null; // mes de "Menú niños" al abrir; se fija en applyLoadedData()
 
 /* Conversión entre el objeto "día" anidado que usa el resto de la app
    (comidaNinos/comidaAdultos) y la fila plana que espera la pestaña
@@ -1034,7 +1051,14 @@ function applyLoadedData(data) {
 
   applySharedLists(data);
 
-  currentMonthKey = latestMonthWithKidsData();
+  const today = new Date();
+  ensureMonth(monthKeyOf(today.getFullYear(), today.getMonth()));
+  currentMonthKey = defaultKidsMonth();
+}
+function ensureMonth(monthKey) {
+  if (monthsData[monthKey]) return;
+  const [year, month] = monthKey.split("-").map(Number);
+  monthsData[monthKey] = { year, month: month - 1, days: {} };
 }
 
 // Admite también fechas escritas a mano en la hoja como "25/12/2026".
@@ -1087,22 +1111,13 @@ async function deleteSharedItem(resource, id) {
   return true;
 }
 
-// Elige por defecto el mes más reciente que ya tenga menú de los niños
-// (cole) cargado, en vez de simplemente el primero alfabéticamente — así
-// "Menú mensual" y "Menú niños" abren directamente en el mes actual de
-// verdad, no en el más antiguo guardado (p. ej. abril, si sigue en la Sheet).
-function latestMonthWithKidsData() {
-  const keys = Object.keys(monthsData).sort();
-  if (!keys.length) return null;
-  for (let i = keys.length - 1; i >= 0; i--) {
-    const days = monthsData[keys[i]].days;
-    const hasKidsData = Object.values(days).some(d => {
-      const k = d.comidaNinos || {};
-      return k.primero || k.segundo || k.guarnicion || k.postre;
-    });
-    if (hasKidsData) return keys[i];
-  }
-  return keys[keys.length - 1];
+// Mes con el que se abre "Menú niños": el actual si ya tiene el menú del
+// cole; si no, el más reciente que lo tenga.
+function defaultKidsMonth() {
+  const hasKidsData = key => Object.values(monthsData[key].days).some(d => mealItems(d.comidaNinos || {}).length);
+  const today = new Date(), todayKey = monthKeyOf(today.getFullYear(), today.getMonth());
+  if (hasKidsData(todayKey)) return todayKey;
+  return Object.keys(monthsData).sort().reverse().find(hasKidsData) || todayKey;
 }
 
 /** Lee todo de la Google Sheet. Devuelve null si la clave no vale (y ya se ha mostrado la pantalla para pedirla). */
@@ -1285,10 +1300,7 @@ function getDay(monthKey, day) {
 }
 function monthKeyOf(year, month) { return year + "-" + String(month + 1).padStart(2, "0"); }
 function setDay(monthKey, day, data) {
-  if (!monthsData[monthKey]) {
-    const [y, mo] = monthKey.split("-").map(Number);
-    monthsData[monthKey] = { year: y, month: mo - 1, days: {} };
-  }
+  ensureMonth(monthKey);
   monthsData[monthKey].days[day] = data;
 }
 function monthLabel(key) {
@@ -1612,7 +1624,7 @@ document.getElementById("saveRecipe").onclick = async () => {
   renderFilterChips();
   renderRecipes();
   refreshRecipeDatalist();
-  renderMonth(currentMonthKey);
+  renderMenu();
 };
 document.getElementById("clearFiltersBtn").onclick = () => {
   activeMealFilters.clear(); activeCatFilters.clear(); activeOriginFilters.clear();
@@ -1627,18 +1639,49 @@ document.getElementById("searchInput").addEventListener("input", (e) => {
 /* ---------------------------------------------------------------
    RENDER: MENÚ MENSUAL
 --------------------------------------------------------------- */
-function renderMonthSelect() {
-  const sel = document.getElementById("monthSelect");
-  sel.innerHTML = "";
-  Object.keys(monthsData).sort().forEach(key => {
-    const opt = document.createElement("option");
-    opt.value = key; opt.textContent = monthLabel(key);
-    if (key === currentMonthKey) opt.selected = true;
-    sel.appendChild(opt);
-  });
-  sel.onchange = () => { currentMonthKey = sel.value; renderMonth(currentMonthKey); };
+let menuMode = "week"; // "week" | "month"
+let menuDate = parseIso(todayIso()); // la semana o el mes que se ve es el que contiene este día
+
+/** Semanas que se ven ahora mismo: [{week: [7 celdas], idx: nº de semana dentro del mes}]. */
+function visibleMenuWeeks() {
+  const weeks = buildMonthGrid(menuDate.year, menuDate.month).map((week, idx) => ({ week, idx }));
+  return menuMode === "month" ? weeks : weeks.filter(w => w.week.some(c => c.inMonth && c.day === menuDate.day));
 }
-document.getElementById("onlyCurrentWeekToggle").onchange = () => renderMonth(currentMonthKey);
+function menuPeriodLabel() {
+  if (menuMode === "month") return MONTH_NAMES[menuDate.month] + " " + menuDate.year;
+  const week = visibleMenuWeeks()[0].week, a = week[0], b = week[6];
+  const short = c => c.day + " " + shortMonth(c.month);
+  const year = b.year === new Date().getFullYear() ? "" : " " + b.year;
+  return (a.month === b.month ? a.day + " – " + b.day + " de " + MONTH_NAMES[b.month].toLowerCase() : short(a) + " – " + short(b)) + year;
+}
+function moveMenu(delta) {
+  const d = menuMode === "month"
+    ? new Date(menuDate.year, menuDate.month + delta, 1)
+    : new Date(menuDate.year, menuDate.month, menuDate.day + 7 * delta);
+  menuDate = { year: d.getFullYear(), month: d.getMonth(), day: d.getDate() };
+  renderMenu();
+}
+function setMenuMode(mode) {
+  const today = parseIso(todayIso());
+  // De mes a semana: la actual si está en ese mes.
+  if (mode === "week" && menuMode === "month" && menuDate.year === today.year && menuDate.month === today.month) menuDate = today;
+  menuMode = mode;
+  renderMenu();
+}
+/** Enseña entero un mes recién creado o importado. */
+function showWholeMonth(monthKey) {
+  menuMode = "month";
+  menuDate = parseIso(monthKey + "-01");
+  renderMenu();
+  renderKidsMonthSelect();
+  document.getElementById("kidsMonthSelect").value = monthKey;
+  renderKidsMenu(monthKey);
+  renderShoppingMonthSelect();
+}
+document.getElementById("menuPrev").onclick = () => moveMenu(-1);
+document.getElementById("menuNext").onclick = () => moveMenu(1);
+document.getElementById("menuToday").onclick = () => { menuDate = parseIso(todayIso()); renderMenu(); };
+document.querySelectorAll(".segmented button").forEach(b => { b.onclick = () => setMenuMode(b.dataset.mode); });
 
 /** Cambia a la pestaña "Lista de la compra" con el mes y la semana indicados ya seleccionados. */
 function goToShoppingWeek(monthKey, weekIdx) {
@@ -1647,6 +1690,7 @@ function goToShoppingWeek(monthKey, weekIdx) {
   document.querySelector('.tab-btn[data-tab="compra"]').classList.add("active");
   document.getElementById("panel-compra").classList.add("active");
 
+  ensureMonth(monthKey);
   renderShoppingMonthSelect();
   document.getElementById("shopMonthSelect").value = monthKey;
   renderShoppingWeekSelect();
@@ -1690,21 +1734,19 @@ function dayCategorySummary(dayData) {
   return Array.from(cats);
 }
 
-function renderMonth(monthKey) {
-  const m = monthsData[monthKey];
+function renderMenu() {
   const container = document.getElementById("monthContent");
   container.innerHTML = "";
-  if (!m) { container.innerHTML = "<p>Aún no tengo el menú de este mes.</p>"; return; }
-  const weeks = buildMonthGrid(m.year, m.month);
-  const today = new Date();
-  const isToday = cell => cell.year === today.getFullYear() && cell.month === today.getMonth() && cell.day === today.getDate();
-  let weekEntries = weeks.map((week, idx) => ({ week, idx }));
-  const onlyCurrentWeekToggle = document.getElementById("onlyCurrentWeekToggle");
-  if (onlyCurrentWeekToggle && onlyCurrentWeekToggle.checked) {
-    const match = weekEntries.find(e => e.week.some(isToday));
-    if (match) weekEntries = [match];
-  }
-  weekEntries.forEach(({ week, idx: weekIdx }) => {
+  const unit = menuMode === "month" ? "Mes" : "Semana";
+  document.getElementById("menuTitle").textContent = menuPeriodLabel();
+  [["menuPrev", "‹", " anterior"], ["menuNext", "›", " siguiente"]].forEach(([id, symbol, text]) => {
+    document.getElementById(id).textContent = symbol;
+    document.getElementById(id).setAttribute("aria-label", unit + text);
+  });
+  document.querySelectorAll(".segmented button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === menuMode)));
+  const monthKey = monthKeyOf(menuDate.year, menuDate.month);
+  const today = todayIso();
+  visibleMenuWeeks().forEach(({ week, idx: weekIdx }) => {
     const weekDiv = document.createElement("div");
     weekDiv.className = "week";
     const weekHeader = document.createElement("div");
@@ -1719,7 +1761,8 @@ function renderMonth(monthKey) {
     grid.className = "week-grid";
     week.forEach(cell => {
       const card = document.createElement("div");
-      const adjacentClass = cell.inMonth ? "" : " adjacent-month";
+      const adjacentClass = (cell.inMonth || menuMode === "week" ? "" : " adjacent-month") +
+        (isoDate(cell.year, cell.month, cell.day) === today ? " is-today" : "");
       const dayData = getDay(cell.mk, cell.day);
       const kidsItems = mealItems(dayData.comidaNinos);
       const adultItems = mealItems(dayData.comidaAdultos);
@@ -1729,7 +1772,7 @@ function renderMonth(monthKey) {
       if (!hasContent) {
         card.className = "day-card blank-day" + adjacentClass;
         card.innerHTML = `
-          <div style="position:absolute; top:10px; left:12px; font-size:11px; color:var(--text-soft);">${cell.dow} · ${cell.day} · ${MONTH_NAMES[cell.month]}</div>
+          <div style="position:absolute; top:10px; left:12px; font-size:11px; color:var(--text-soft);">${cell.dow} · ${cell.day} ${shortMonth(cell.month)}</div>
           <button class="add-link no-print">+ Añadir</button>
         `;
         card.querySelector(".add-link").onclick = () => openEditDayModal(cell.mk, cell.day, { readOnlyKids: true });
@@ -1745,7 +1788,7 @@ function renderMonth(monthKey) {
       const cenaAdultosLine = condensedMealLine(dayData.cena.adultos);
       card.innerHTML = `
         <div class="day-head">
-          <div><span class="dow">${cell.dow}</span><span class="num">${cell.day} · ${MONTH_NAMES[cell.month]}</span></div>
+          <div><span class="dow">${cell.dow}</span><span class="num">${cell.day} ${shortMonth(cell.month)}</span></div>
           <button class="edit-btn no-print">✎ Editar</button>
         </div>
         ${dayData.holiday ? `<div class="holiday-badge">🎉 ${escapeHtml(dayData.holidayName || "Festivo")}</div>` : ""}
@@ -1814,7 +1857,7 @@ function renderKidsMenu(monthKey) {
       card.className = "day-card";
       card.innerHTML = `
         <div class="day-head">
-          <div><span class="dow">${cell.dow}</span><span class="num">${cell.day} · ${MONTH_NAMES[m.month]}</span></div>
+          <div><span class="dow">${cell.dow}</span><span class="num">${cell.day} ${shortMonth(m.month)}</span></div>
           <button class="edit-btn no-print">✎ Editar</button>
         </div>
         ${dayData.holiday ? `<div class="holiday-badge">🎉 ${escapeHtml(dayData.holidayName || "Festivo")}</div>` : ""}
@@ -1872,7 +1915,7 @@ function openEditDayModal(monthKey, day, opts) {
   document.getElementById("dayCenaAdultosSegundo").value = data.cena.adultos.segundo || "";
 
   // Desde "Menú mensual" el menú de los niños se ve pero no se toca — solo
-  // se puede editar de verdad desde "Menú niños (cole)".
+  // se puede editar de verdad desde "Menú niños".
   ["dayPrimero","daySegundo","dayGuarnicion","dayPostre","dayCenaNinosPrimero","dayCenaNinosSegundo"]
     .forEach(id => { document.getElementById(id).disabled = readOnlyKids; });
   document.getElementById("kidsComidaBlock").classList.toggle("readonly", readOnlyKids);
@@ -1933,10 +1976,9 @@ document.getElementById("saveDayBtn").onclick = async () => {
   saveBtn.disabled = false; saveBtn.textContent = "Guardar";
   if (!ok) return; // el error ya se ha avisado dentro de postToSheet()
   document.getElementById("dayModalBackdrop").classList.remove("show");
-  renderMonthSelect();
-  renderMonth(currentMonthKey);
+  renderMenu();
   renderKidsMonthSelect();
-  renderKidsMenu(currentMonthKey);
+  renderKidsMenu(document.getElementById("kidsMonthSelect").value);
   renderShoppingMonthSelect();
   renderShoppingTab();
 };
@@ -2000,12 +2042,7 @@ document.getElementById("extractMenuBtn").onclick = async () => {
     }
     if (!monthsData[key]) monthsData[key] = { year, month: monthIdx, days: {} };
     res.days.forEach(row => { monthsData[key].days[row.day] = flatToDay(row); });
-    currentMonthKey = key;
-    renderMonthSelect();
-    renderMonth(key);
-    renderKidsMonthSelect();
-    renderKidsMenu(key);
-    renderShoppingMonthSelect();
+    showWholeMonth(key);
     status.style.color = "var(--green-dark)";
     status.textContent = "✅ Menú de " + res.days.length + " día(s) importado. Revisa el mes y ajusta lo que haga falta.";
     fileInput.value = "";
@@ -2041,12 +2078,7 @@ document.getElementById("createNewMonth").onclick = async () => {
   }
   if (!ok) return; // el error ya se ha avisado dentro de postToSheet()
   monthsData[key] = {year, month: monthIdx, days: {}};
-  currentMonthKey = key;
-  renderMonthSelect();
-  renderMonth(key);
-  renderKidsMonthSelect();
-  renderKidsMenu(key);
-  renderShoppingMonthSelect();
+  showWholeMonth(key);
   document.getElementById("newMonthBackdrop").classList.remove("show");
 };
 
@@ -2168,9 +2200,8 @@ function pickRandomRecipe(list, avoidNames) {
   return use.length ? use[Math.floor(Math.random() * use.length)] : null;
 }
 
-function generateRandomMonth(monthKey) {
-  const m = monthsData[monthKey];
-  if (!m) return [];
+/** Rellena los huecos de los días indicados (celdas de buildMonthGrid, en orden). */
+function generateRandomMenu(allCells) {
   const pools = buildMenuPools();
   const targetShare = {pescado:0.30, legumbre:0.30, carne:0.25, huevo:0.15};
   const counts = {pescado:0, carne:0, huevo:0, legumbre:0};
@@ -2180,13 +2211,14 @@ function generateRandomMonth(monthKey) {
   const recentMeriendas = [];
   const daysFilled = [];
 
-  // Recorre TODAS las celdas visibles del mes (incluidas las de fuera del mes
-  // natural que completan la primera/última semana), no solo los días del
-  // mes en curso — así "Generar menú aleatorio" rellena el mes tal y como se
-  // ve en pantalla. Cada celda guarda su propia clave de mes (mk), así que
-  // los días de un mes vecino se guardan en su mes real.
-  const weeks = buildMonthGrid(m.year, m.month);
-  const allCells = weeks.flat();
+  // Los tres días anteriores también cuentan para no repetir platos.
+  for (let n = 3; n > 0; n--) {
+    const t = new Date(allCells[0].year, allCells[0].month, allCells[0].day - n);
+    const d = getDay(monthKeyOf(t.getFullYear(), t.getMonth()), t.getDate());
+    recentAdultDishes.push(...[d.comidaAdultos.segundo, d.comidaAdultos.primero].filter(Boolean));
+    if (d.desayuno) recentDesayunos.push(d.desayuno);
+    if (d.merienda) recentMeriendas.push(d.merienda);
+  }
 
   // Días que ya tienen ternera, incluidos los de justo antes y después de lo
   // visible: un plato de ternera puesto a mano el día 28 del mes anterior
@@ -2294,8 +2326,8 @@ function generateRandomMonth(monthKey) {
 
 document.getElementById("randomMenuBtn").onclick = async () => {
   const ok = confirm(
-    "Voy a proponer desayuno, comida de adultos, merienda (excepto fines de semana) y cena para todos los días que ves en pantalla de " + monthLabel(currentMonthKey) +
-    " (incluidos los de otros meses que completan la semana) que tengas vacíos, cuidando la variedad " +
+    "Voy a proponer desayuno, comida de adultos, merienda (excepto fines de semana) y cena para los días vacíos que ves en pantalla (" + menuPeriodLabel() +
+    "), cuidando la variedad " +
     "(evitando repetir mucho lo mismo), dando más peso a pescado, legumbres y fruta, variando respecto a " +
     "lo que coman los niños ese día y siguiendo la pauta de la nutricionista: ternera como mucho una vez cada " +
     TERNERA_MIN_GAP_DAYS + " días, como mucho " + MAX_FRUTA_DIA + " piezas de fruta al día, sin zumos y sin pescados con mucho mercurio. No tocaré nada de lo que ya hayas rellenado ni el menú de los niños.\n\n¿Continuar?"
@@ -2303,16 +2335,15 @@ document.getElementById("randomMenuBtn").onclick = async () => {
   if (!ok) return;
   const btn = document.getElementById("randomMenuBtn");
   btn.disabled = true; btn.textContent = "Generando…";
-  const changedDays = generateRandomMonth(currentMonthKey);
+  const changedDays = generateRandomMenu(visibleMenuWeeks().flatMap(w => w.week));
   const saved = await persistDays(changedDays);
-  btn.disabled = false; btn.textContent = "🎲 Generar menú aleatorio";
+  btn.disabled = false; btn.textContent = "Generar menú aleatorio";
   if (!saved) return; // el error ya se ha avisado dentro de postToSheet()
-  renderMonth(currentMonthKey);
-  renderKidsMenu(currentMonthKey);
+  renderMenu();
   renderShoppingTab();
   alert(changedDays.length > 0
-    ? "Listo. He completado " + changedDays.length + " día(s) de " + monthLabel(currentMonthKey) + ". Revísalo y edita cualquier día si quieres cambiar algo."
-    : "No había días vacíos que rellenar en " + monthLabel(currentMonthKey) + "."
+    ? "Listo. He completado " + changedDays.length + " día(s): " + menuPeriodLabel() + ". Revísalo y edita cualquier día si quieres cambiar algo."
+    : "No había días vacíos que rellenar: " + menuPeriodLabel() + "."
   );
 };
 
@@ -2328,7 +2359,7 @@ function renderShoppingMonthSelect() {
     opt.value = key; opt.textContent = monthLabel(key);
     sel.appendChild(opt);
   });
-  sel.value = monthsData[prevVal] ? prevVal : currentMonthKey;
+  sel.value = monthsData[prevVal] ? prevVal : todayIso().slice(0, 7);
   sel.onchange = () => { renderShoppingWeekSelect(); renderShoppingTab(); };
 }
 function renderShoppingWeekSelect() {
@@ -2344,6 +2375,7 @@ function renderShoppingWeekSelect() {
     opt.value = idx;
     opt.textContent = "Semana del " + inMonthDays[0] + " al " + inMonthDays[inMonthDays.length-1] + " de " + MONTH_NAMES[m.month];
     weekSel.appendChild(opt);
+    if (week.some(c => isoDate(c.year, c.month, c.day) === todayIso())) weekSel.value = String(idx);
   });
   weekSel.onchange = () => { renderShoppingDaySelect(); renderShoppingTab(); };
   renderShoppingDaySelect();
@@ -2841,7 +2873,7 @@ document.getElementById("noteForm").onsubmit = async (e) => {
 function dueTag(t) {
   const diff = daysFromToday(t.dueDate);
   const { year, month, day } = parseIso(t.dueDate);
-  const dateText = day + " " + MONTH_NAMES[month].slice(0, 3).toLowerCase() + (year === new Date().getFullYear() ? "" : " " + year);
+  const dateText = day + " " + shortMonth(month) + (year === new Date().getFullYear() ? "" : " " + year);
   if (t.done || diff > DUE_SOON_DAYS) return el("span", "tag due", dateText);
   if (diff < 0) return el("span", "tag due late", "Venció hace " + plural(-diff, "día", "días") + " · " + dateText);
   const when = diff === 0 ? "Vence hoy" : diff === 1 ? "Vence mañana" : "Vence en " + diff + " días";
@@ -3046,8 +3078,7 @@ async function initApp() {
 
   renderFilterChips();
   renderRecipes();
-  renderMonthSelect();
-  renderMonth(currentMonthKey);
+  renderMenu();
   renderKidsMonthSelect();
   renderKidsMenu(currentMonthKey);
   renderShoppingMonthSelect();
