@@ -16,7 +16,7 @@
  * 4. En el desplegable de funciones (arriba), elige "verificarConfiguracion"
  *    y pulsa ▶ Ejecutar. Esto crea automáticamente las pestañas nuevas que
  *    falten (MenuDias, Congelados, CompraTiendas, CompraManual,
- *    CompraOculta) — no hace falta que las crees ni las importes a mano.
+ *    CompraOculta, Agenda, Pendientes) — no hace falta que las crees ni las importes a mano.
  *    Mira el resultado en el registro de ejecución (icono de reloj).
  * 5. MUY IMPORTANTE — esto es distinto de la vez anterior: como ya tenías
  *    un despliegue hecho, guardar el código NO actualiza la URL que ya
@@ -90,6 +90,24 @@ const SHEETS = {
     arrayFields: [],
     boolFields: [],
   },
+  // "textOnly": toda la pestaña en formato texto, para que Sheets no convierta
+  // por su cuenta "2026-12-23" o "10:30" en una fecha.
+  notes: {
+    name: "Agenda",
+    headers: ["id", "date", "time", "text"],
+    arrayFields: [],
+    boolFields: [],
+    dateFields: ["date"],
+    textOnly: true,
+  },
+  tasks: {
+    name: "Pendientes",
+    headers: ["id", "text", "done", "owner", "dueDate", "category"],
+    arrayFields: [],
+    boolFields: ["done"],
+    dateFields: ["dueDate"],
+    textOnly: true,
+  },
 };
 
 /**
@@ -157,6 +175,7 @@ function getOrCreateSheet_(key) {
   let sheet = ss.getSheetByName(cfg.name);
   if (!sheet) {
     sheet = ss.insertSheet(cfg.name);
+    if (cfg.textOnly) sheet.getRange(1, 1, sheet.getMaxRows(), cfg.headers.length).setNumberFormat("@");
     sheet.appendRow(cfg.headers);
     sheet.setFrozenRows(1);
     return sheet;
@@ -192,6 +211,8 @@ function rowToObj_(cfg, headers, row) {
     let v = row[i];
     if (h === "monthKey") {
       v = keyToString_(v);
+    } else if (v instanceof Date && (cfg.dateFields || []).indexOf(h) !== -1) {
+      v = Utilities.formatDate(v, SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), "yyyy-MM-dd");
     } else if (cfg.arrayFields.indexOf(h) !== -1) {
       try { v = v ? JSON.parse(v) : null; } catch (e) { v = null; }
       if (!v || !v.length) {
@@ -257,7 +278,13 @@ function upsertRow_(key, keyCols, obj) {
   const idx = findRowIndexByKey_(sheet, headers, keyCols, keyVals);
   const rowArr = objToRow_(cfg, obj);
   if (idx > -1) {
-    sheet.getRange(idx + 1, 1, 1, headers.length).setValues([rowArr]);
+    const range = sheet.getRange(idx + 1, 1, 1, headers.length);
+    if (cfg.textOnly) range.setNumberFormat("@");
+    range.setValues([rowArr]);
+  } else if (cfg.textOnly) {
+    const last = sheet.getLastRow();
+    if (last >= sheet.getMaxRows()) sheet.insertRowAfter(last);
+    sheet.getRange(last + 1, 1, 1, headers.length).setNumberFormat("@").setValues([rowArr]);
   } else {
     sheet.appendRow(rowArr);
   }
@@ -279,6 +306,8 @@ function doGet(e) {
     shopStores: readAll_("shopStores"),
     shopManual: readAll_("shopManual"),
     shopHidden: readAll_("shopHidden"),
+    notes: readAll_("notes"),
+    tasks: readAll_("tasks"),
   });
 }
 
@@ -303,6 +332,8 @@ function doPost(e) {
       case "shopStore": return handleShopStore_(payload);
       case "shopManual": return handleShopManual_(payload);
       case "shopHidden": return handleShopHidden_(payload);
+      case "note": return handleSharedItem_("notes", payload);
+      case "task": return handleSharedItem_("tasks", payload);
       case "migrate": return handleMigrate_(payload);
       case "importUrl": return handleImportUrl_(payload);
       case "importMenuImage": return handleImportMenuImage_(payload);
@@ -428,6 +459,30 @@ function handleShopHidden_(payload) {
     return jsonOut_({ ok: true });
   }
   return jsonOut_({ ok: false, error: "Acción desconocida: " + action });
+}
+
+/** Notas de la agenda y pendientes: crear/editar ("set") o borrar ("delete") por id. */
+function handleSharedItem_(key, payload) {
+  // Con cerrojo: si los dos guardáis a la vez, que una fila no pise a la otra.
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    if (payload.action === "set") {
+      const item = payload.item;
+      if (!item.id) item.id = Utilities.getUuid();
+      upsertRow_(key, ["id"], item);
+      SpreadsheetApp.flush();
+      return jsonOut_({ ok: true, id: item.id });
+    }
+    if (payload.action === "delete") {
+      deleteRowByKey_(key, ["id"], [payload.id]);
+      SpreadsheetApp.flush();
+      return jsonOut_({ ok: true });
+    }
+    return jsonOut_({ ok: false, error: "Acción desconocida: " + payload.action });
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /**

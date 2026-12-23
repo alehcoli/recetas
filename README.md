@@ -1,7 +1,8 @@
 # Recetario y menú familiar
 
 Dashboard familiar con recetario filtrable, menú mensual (familia + menú
-infantil del cole), lista de la compra y control de congelados. Todo se lee
+infantil del cole), lista de la compra, control de congelados, agenda con
+notas y pendientes compartidos. Todo se lee
 y se guarda en una Google Sheet compartida, así que tú y tu mujer podéis
 entrar desde vuestros propios dispositivos y ver siempre los mismos datos.
 
@@ -19,7 +20,7 @@ index.html  ──fetch/POST──>  Google Apps Script (Web App)  ──lee/esc
   (Extensiones → Apps Script) como Web App. Protocolo: `GET` devuelve todo
   el estado; `POST` recibe `{resource, action, ...}` para cada cambio
   (`recipe`, `day`, `frozen`, `shopStore`, `shopManual`, `shopHidden`,
-  `importUrl`).
+  `note`, `task`, `importUrl`).
   - `importUrl`: botón "Importar" del modal de añadir receta. Descarga la
     URL en el propio servidor (sin líos de CORS) y busca datos
     schema.org/Recipe (`<script type="application/ld+json">`). Si la página
@@ -82,8 +83,21 @@ index.html  ──fetch/POST──>  Google Apps Script (Web App)  ──lee/esc
 - **Menú mensual** y **Menú niños** se abren por defecto en el último mes
   que tenga cargado el menú del cole (no en el mes más antiguo guardado en
   la Sheet).
+- **Agenda**: calendario mensual con notas por día (hora opcional). Al elegir
+  un día se ven también los pendientes que vencen ese día y su menú. No manda
+  avisos al móvil ni tiene eventos que se repitan.
+- **Pendientes**: lista compartida con casilla, responsable (se escribe el
+  nombre y la app lo recuerda), fecha límite y categoría. Lo vencido y lo que
+  vence en 3 días o menos sale resaltado, y la pestaña lleva un contador rojo
+  con lo vencido o que vence hoy.
+- La agenda y los pendientes se vuelven a leer de la Sheet al abrir su pestaña
+  y al volver a la app; el resto de datos, solo al cargar la página.
+- **Privacidad**: la app no pide clave. Quien tenga el enlace, o vea la URL de
+  la Sheet en este repo (que es público), puede leer y cambiar todo, también la
+  agenda y los pendientes. Mejor no apuntar ahí contraseñas ni datos
+  delicados.
 - **Pestañas de la Sheet**: `Recetas`, `MenuDias`, `Congelados`,
-  `CompraTiendas`, `CompraManual`, `CompraOculta`. Se pueden editar también
+  `CompraTiendas`, `CompraManual`, `CompraOculta`, `Agenda`, `Pendientes`. Se pueden editar también
   a mano directamente en la hoja — la app las vuelve a leer en cada recarga.
 - Si en algún momento no hay conexión con la Sheet, la app muestra la
   última copia guardada en `localStorage` del navegador (con un aviso) y no

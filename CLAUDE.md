@@ -108,6 +108,3 @@ usabilidad más abajo).
   inconsistente.
 - No hay chip de filtro por "Público" (niños/adultos) en el Recetario,
   aunque el dato existe y se muestra como etiqueta.
-- La barra de pestañas no tiene scroll horizontal en móvil
-  (`flex-wrap`), así que con las 6 pestañas actuales se parte en 3 filas
-  en pantallas estrechas.
