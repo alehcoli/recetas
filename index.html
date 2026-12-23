@@ -25,6 +25,7 @@
     --card-bg: #ffffff;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body {
     margin: 0;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -78,7 +79,7 @@
   .filter-group .label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--text-soft); }
   .chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
   .chip {
-    border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 6px 13px; font-size: 13px;
+    border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 6px 13px; font-size: 13px; font-family: inherit;
     cursor: pointer; color: var(--text); user-select: none; transition: all .15s; white-space: nowrap;
   }
   .chip:hover { border-color: var(--green); }
@@ -158,14 +159,17 @@
   .menu-controls .left, .menu-controls .right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .week { margin-bottom: 20px; }
   .week-header { display: flex; justify-content: flex-end; margin-bottom: 6px; }
-  .week-filter-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-soft); cursor: pointer; user-select: none; }
-  .week-filter-toggle input { width: 15px; height: 15px; }
-  .week-grid { display: grid; grid-template-columns: repeat(7, minmax(170px, 1fr)); gap: 12px; }
+  .period-nav { display: flex; align-items: center; gap: 8px; }
+  .period-title { font-size: 17px; font-weight: 700; color: var(--green-dark); min-width: 195px; text-align: center; }
+  .segmented { display: inline-flex; background: var(--green-light); border-radius: 9px; padding: 3px; }
+  .segmented button { border: none; background: transparent; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--green-dark); padding: 7px 16px; border-radius: 7px; cursor: pointer; }
+  .segmented button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 3px rgba(20,30,22,.18); }
+  .week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
   .day-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; position: relative; min-height: 90px; }
   .day-card .day-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; gap: 6px; }
   .day-card .day-head .dow { font-weight: 700; color: var(--green-dark); font-size: 13px; text-transform: uppercase; }
   .day-card .day-head .num { font-size: 12px; color: var(--text-soft); display:block; }
-  .day-card .edit-btn { border: none; background: var(--green-light); color: var(--green-dark); font-size: 11px; border-radius: 6px; padding: 3px 8px; cursor: pointer; }
+  .day-card .edit-btn { border: none; background: var(--green-light); color: var(--green-dark); font-size: 11px; border-radius: 6px; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
   .day-card .edit-btn:hover { background: var(--green); color: #fff; }
   .holiday-badge { display: inline-block; font-size: 11px; background: var(--orange-light); color: #a8601a; border-radius: 6px; padding: 3px 7px; font-weight: 700; margin-bottom: 6px; }
   .meal-block { margin-bottom: 7px; }
@@ -179,6 +183,7 @@
   .meal-line.adults b { color: var(--blue); }
   .day-cats { font-size: 11.5px; color: var(--text-soft); margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--border); }
   .day-cats .tag { font-size: 10.5px; padding: 2px 7px; margin: 3px 4px 0 0; display: inline-block; }
+  .day-card.is-today { border-color: var(--green-dark); box-shadow: 0 0 0 1px var(--green-dark); }
   .day-card.out { background: transparent; border: none; min-height: 0; }
   .day-card.adjacent-month { border-style: dashed; opacity: .85; }
   .day-card.blank-day { display: flex; align-items: center; justify-content: center; min-height: 90px; }
@@ -221,10 +226,88 @@
   .frozen-table tr:hover { background: var(--green-lighter); }
   .frozen-empty { font-size: 13.5px; color: var(--text-soft); padding: 14px 0; }
 
+  /* Agenda y pendientes */
+  input[type="date"], input[type="time"] {
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 14px;
+    font-family: inherit; background: #fff; color: var(--text); min-height: 38px;
+  }
+  .shared-setup { background: var(--orange-light); border: 1px solid var(--orange); color: #a8601a; border-radius: 8px; padding: 10px 14px; font-size: 13px; margin-bottom: 14px; }
+  .shared-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+  .shared-form .field { margin-bottom: 0; }
+  .shared-form .grow { flex: 1 1 220px; }
+  .agenda-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+  .agenda-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .agenda-dow { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-soft); text-align: center; }
+  .agenda-cell {
+    font-family: inherit; text-align: left; color: var(--text); background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 7px 8px; min-height: 96px; cursor: pointer; display: flex; flex-direction: column; gap: 3px; min-width: 0;
+  }
+  .agenda-cell:hover { border-color: var(--green); }
+  .agenda-cell.out { opacity: .5; border-style: dashed; }
+  .agenda-cell.selected { border-color: var(--green-dark); box-shadow: 0 0 0 1px var(--green-dark); }
+  .agenda-cell .num { font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .agenda-cell.today .num b { background: var(--green-dark); color: #fff; border-radius: 999px; padding: 1px 7px; margin: -1px 0 -1px -5px; }
+  .agenda-item { font-size: 11.5px; line-height: 1.35; padding: 2px 6px; border-radius: 5px; background: var(--blue-light); color: #2c5f7f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .agenda-item.task { background: var(--orange-light); color: #8f5013; }
+  .agenda-more { font-size: 11px; color: var(--text-soft); }
+  .agenda-dots { display: none; gap: 3px; flex-wrap: wrap; }
+  .agenda-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
+  .agenda-dots i.task { background: var(--orange); }
+  .agenda-day { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .agenda-day h3 { margin: 0 0 12px; font-size: 16px; color: var(--green-dark); }
+  .agenda-day h4 { margin: 16px 0 4px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; color: var(--text-soft); }
+  .shared-list { list-style: none; margin: 0; padding: 0; }
+  .shared-list li { display: flex; align-items: flex-start; gap: 9px; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 14px; }
+  .shared-list li:last-child { border-bottom: none; }
+  .shared-list input[type="checkbox"] { width: 18px; height: 18px; flex: 0 0 auto; margin: 1px 0 0; }
+  .shared-list .body { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .shared-list .time { font-weight: 700; color: var(--blue); margin-right: 6px; }
+  .shared-list li.done .txt { text-decoration: line-through; color: var(--text-soft); }
+  .shared-list .tag-row { margin-top: 4px; }
+  .shared-list .icon-btn { border: none; background: none; cursor: pointer; color: var(--text-soft); font-size: 14px; padding: 4px 6px; border-radius: 6px; }
+  .shared-list .icon-btn:hover { color: var(--green-dark); background: var(--green-light); }
+  .shared-list .icon-btn.remove:hover { color: #b23; background: #fdefee; }
+  .shared-empty { font-size: 13px; color: var(--text-soft); padding: 4px 0; }
+  .tag.due { background: #eef1ef; color: var(--text-soft); }
+  .tag.due.soon { background: var(--orange-light); color: #a8601a; }
+  .tag.due.late { background: #fdefee; color: #b23; }
+  .task-box { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
+  .task-done summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--text-soft); }
+  .tab-count { background: #b23; color: #fff; border-radius: 999px; font-size: 11px; padding: 1px 7px; margin-left: 5px; }
+
+  .lock-screen { position: fixed; inset: 0; z-index: 998; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; }
+  .lock-box { width: 100%; max-width: 360px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 26px 24px; }
+  .lock-box h2 { margin: 0 0 6px; font-size: 19px; color: var(--green-dark); }
+  .lock-box p { margin: 0 0 16px; font-size: 13.5px; color: var(--text-soft); }
+  .lock-box input:not([type="checkbox"]) { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 16px; font-family: inherit; color: var(--text); background: #fff; }
+  .lock-box .show-key { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-soft); margin: 8px 0 14px; }
+  .lock-box .btn { width: 100%; padding: 11px; }
+  .lock-error { color: #b23; font-size: 13px; margin-bottom: 10px; }
+  footer.note button { border: none; background: none; padding: 0; margin-top: 8px; font: inherit; color: var(--blue); cursor: pointer; text-decoration: underline; }
+
   footer.note { margin-top: 30px; font-size: 12px; color: var(--text-soft); text-align: center; }
 
-  @media (max-width: 720px) {
+  @media (max-width: 1100px) {
     .week-grid { grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); }
+  }
+  @media (max-width: 720px) {
+    .menu-controls .left, .menu-controls .right { width: 100%; }
+    .period-nav { width: 100%; }
+    .period-title { flex: 1; min-width: 0; font-size: 16px; }
+    .menu-controls .segmented { width: 100%; }
+    .menu-controls .segmented button { flex: 1; }
+    .menu-controls .right .btn { flex: 1; }
+    nav.tabs { flex-wrap: nowrap; overflow-x: auto; }
+    nav.tabs button { flex: 0 0 auto; white-space: nowrap; }
+    .agenda-cell { min-height: 52px; padding: 5px; align-items: center; }
+    .agenda-cell .num { flex-direction: column; font-weight: 600; }
+    .agenda-cell.today .num b { margin: -1px 0; }
+    .agenda-cell .agenda-item, .agenda-cell .agenda-more { display: none; }
+    .agenda-dots { display: flex; justify-content: center; }
+    .agenda-grid { gap: 4px; }
+  }
+  @media (max-width: 960px) {
+    .agenda-layout { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 560px) {
     header.top { flex-direction: column; align-items: flex-start; }
@@ -254,7 +337,7 @@
   <header class="top">
     <div>
       <h1>🌿 Recetario &amp; Menú Familiar</h1>
-      <p>Repositorio de recetas, menú mensual, lista de la compra, congelados y temporada</p>
+      <p>Repositorio de recetas, menú mensual, lista de la compra, agenda, pendientes, congelados y temporada</p>
     </div>
   </header>
   <div id="recipesOfflineBanner" style="display:none;background:#fdf1e3;border:1px solid #e08a3c;color:#a8601a;border-radius:8px;padding:10px 14px;font-size:13px;margin-bottom:14px;">
@@ -262,16 +345,18 @@
   </div>
 
   <nav class="tabs no-print">
-    <button class="tab-btn active" data-tab="recetario">Recetario</button>
-    <button class="tab-btn" data-tab="menu">Menú mensual</button>
-    <button class="tab-btn" data-tab="kids">Menú niños (cole)</button>
+    <button class="tab-btn active" data-tab="menu">Menú mensual</button>
+    <button class="tab-btn" data-tab="recetario">Recetario</button>
+    <button class="tab-btn" data-tab="agenda">Agenda</button>
+    <button class="tab-btn" data-tab="pendientes">Pendientes<span class="tab-count" id="tasksTabCount" hidden></span></button>
+    <button class="tab-btn" data-tab="kids">Menú niños</button>
     <button class="tab-btn" data-tab="compra">Lista de la compra</button>
     <button class="tab-btn" data-tab="congelados">Congelados</button>
     <button class="tab-btn" data-tab="temporada">Temporada</button>
   </nav>
 
   <!-- RECETARIO -->
-  <section class="panel active" id="panel-recetario">
+  <section class="panel" id="panel-recetario">
     <div class="toolbar">
       <div class="search-row">
         <input type="text" id="searchInput" placeholder="Buscar receta (ej. merluza, garbanzos, tortilla...)">
@@ -296,18 +381,23 @@
   </section>
 
   <!-- MENU MENSUAL -->
-  <section class="panel" id="panel-menu">
+  <section class="panel active" id="panel-menu">
     <div class="menu-controls no-print">
       <div class="left">
-        <select id="monthSelect"></select>
-        <label class="week-filter-toggle">
-          <input type="checkbox" id="onlyCurrentWeekToggle">
-          Solo semana actual
-        </label>
+        <div class="period-nav">
+          <button class="btn secondary" id="menuPrev"></button>
+          <div class="period-title" id="menuTitle" aria-live="polite"></div>
+          <button class="btn secondary" id="menuNext"></button>
+          <button class="btn secondary" id="menuToday">Hoy</button>
+        </div>
+        <div class="segmented" role="group" aria-label="Qué se muestra">
+          <button type="button" data-mode="week">Semana</button>
+          <button type="button" data-mode="month">Mes</button>
+        </div>
       </div>
       <div class="right">
-        <button class="btn secondary" id="randomMenuBtn">🎲 Generar menú aleatorio</button>
-        <button class="btn blue" id="exportPdfBtn">🖨️ Exportar a PDF</button>
+        <button class="btn secondary" id="randomMenuBtn">Generar menú aleatorio</button>
+        <button class="btn blue" id="exportPdfBtn">Exportar a PDF</button>
       </div>
     </div>
     <div id="monthContent"></div>
@@ -358,6 +448,86 @@
     <div id="shopContent"></div>
   </section>
 
+  <!-- AGENDA -->
+  <section class="panel" id="panel-agenda">
+    <div class="shared-setup" hidden></div>
+    <div class="menu-controls no-print">
+      <div class="period-nav">
+        <button class="btn secondary" id="agendaPrev" aria-label="Mes anterior">‹</button>
+        <div class="period-title" id="agendaTitle" aria-live="polite"></div>
+        <button class="btn secondary" id="agendaNext" aria-label="Mes siguiente">›</button>
+        <button class="btn secondary" id="agendaToday">Hoy</button>
+      </div>
+    </div>
+    <div class="agenda-layout">
+      <div class="agenda-grid" id="agendaGrid"></div>
+      <div class="agenda-day">
+        <h3 id="agendaDayTitle"></h3>
+        <form class="shared-form" id="noteForm">
+          <div class="field grow">
+            <label for="noteText">Nota</label>
+            <input type="text" id="noteText" placeholder="Ej. Pediatra, cena con los abuelos" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="noteTime">Hora (opcional)</label>
+            <input type="time" id="noteTime">
+          </div>
+          <div class="field" id="noteDateField" hidden>
+            <label for="noteDate">Día</label>
+            <input type="date" id="noteDate">
+          </div>
+          <button class="btn" id="noteSubmit">+ Añadir</button>
+          <button type="button" class="btn secondary" id="noteCancel" hidden>Cancelar</button>
+        </form>
+        <h4>Notas</h4>
+        <ul class="shared-list" id="agendaNotes"></ul>
+        <h4>Pendientes para este día</h4>
+        <ul class="shared-list" id="agendaTasks"></ul>
+        <h4>Menú</h4>
+        <div id="agendaMenu"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PENDIENTES -->
+  <section class="panel" id="panel-pendientes">
+    <div class="shared-setup" hidden></div>
+    <form class="shared-form task-box" id="taskForm">
+      <div class="field grow">
+        <label for="taskText">Pendiente</label>
+        <input type="text" id="taskText" placeholder="Ej. Renovar el DNI de los niños" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="taskOwner">Responsable</label>
+        <input type="text" id="taskOwner" list="taskOwnersList" placeholder="Nombre" autocomplete="off" style="width:140px;">
+        <datalist id="taskOwnersList"></datalist>
+      </div>
+      <div class="field">
+        <label for="taskDue">Fecha límite</label>
+        <input type="date" id="taskDue">
+      </div>
+      <div class="field">
+        <label for="taskCategory">Categoría</label>
+        <select id="taskCategory"></select>
+      </div>
+      <button class="btn" id="taskSubmit">+ Añadir</button>
+      <button type="button" class="btn secondary" id="taskCancel" hidden>Cancelar</button>
+    </form>
+    <div class="filter-group" id="taskOwnerFilterGroup" style="margin-bottom:10px;">
+      <span class="label">Responsable</span>
+      <div class="chip-row" id="taskOwnerFilters"></div>
+    </div>
+    <div class="filter-group" id="taskCategoryFilterGroup" style="margin-bottom:16px;">
+      <span class="label">Categoría</span>
+      <div class="chip-row" id="taskCategoryFilters"></div>
+    </div>
+    <div class="task-box"><ul class="shared-list" id="tasksOpen"></ul></div>
+    <details class="task-done" id="tasksDoneBox">
+      <summary id="tasksDoneSummary"></summary>
+      <ul class="shared-list" id="tasksDone"></ul>
+    </details>
+  </section>
+
   <!-- CONGELADOS -->
   <section class="panel" id="panel-congelados">
     <div class="frozen-form">
@@ -383,7 +553,21 @@
     <div class="season-grid" id="seasonGrid"></div>
   </section>
 
-  <footer class="note no-print">Recetas, menú, lista de la compra y congelados se guardan en vuestra Google Sheet compartida — podéis editarlos también directamente ahí, y los cambios de cualquiera de los dos se ven en ambos dispositivos.</footer>
+  <footer class="note no-print">Recetas, menú, lista de la compra, congelados, agenda y pendientes se guardan en vuestra Google Sheet compartida — podéis editarlos también directamente ahí, y los cambios de cualquiera de los dos se ven en ambos dispositivos.<br><button type="button" id="forgetKeyBtn">Olvidar la clave en este dispositivo</button></footer>
+</div>
+
+<div class="lock-screen" id="lockScreen" hidden>
+  <form class="lock-box" id="lockForm">
+    <h2>🌿 Recetario &amp; Menú Familiar</h2>
+    <p id="lockText">Escribe la clave de la familia. Solo hay que ponerla una vez en cada dispositivo.</p>
+    <div id="lockFields">
+      <label for="lockKey" style="display:block; font-size:12.5px; font-weight:700; color:var(--text-soft); margin-bottom:5px;">Clave</label>
+      <input type="password" id="lockKey" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
+      <label class="show-key"><input type="checkbox" id="lockShow"> Mostrar la clave</label>
+    </div>
+    <div class="lock-error" id="lockError" role="alert" hidden></div>
+    <button class="btn" id="lockSubmit">Entrar</button>
+  </form>
 </div>
 
 <!-- Modal añadir receta -->
@@ -615,6 +799,7 @@ function getAllOrigins() {
   return ordered;
 }
 const MONTH_NAMES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+function shortMonth(month) { return MONTH_NAMES[month].slice(0, 3).toLowerCase(); }
 const DOW_NAMES = ["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
 
 const STORES = ["Mercadona","Bonarea","Aldi","Lidl","BM","Frutería"];
@@ -769,6 +954,9 @@ function saveJSON(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
 
 const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbyzNyjdDMCCyoOoKZNxnVoVpvervA6rt9K_RfCspxCmO4xhvsfPnih2wJpNOG4Z1iL6/exec";
 const LS_APP_CACHE = "recetario_app_cache_v3";
+const LS_APP_KEY = "recetario_app_key";
+let appKey = "";
+try { appKey = localStorage.getItem(LS_APP_KEY) || ""; } catch (e) { /* sin almacenamiento: se pedirá cada vez */ }
 
 let recipesStore = [];
 let monthsData = {};
@@ -776,8 +964,12 @@ let frozenItems = [];
 let shopStores = {};   // { "ingrediente en minúsculas": "Mercadona" }
 let shopManual = {};   // { weekKey: [{id,weekKey,name,qty}] }
 let shopHidden = {};   // { weekKey: ["ingrediente en minúsculas", ...] }
+let notes = [];        // [{id,date:"YYYY-MM-DD",time:"HH:MM"|"",text}]
+let tasks = [];        // [{id,text,done,owner,dueDate:"YYYY-MM-DD"|"",category}]
+let sharedReady = false; // false si el Code.gs publicado aún no conoce la agenda ni los pendientes
+let sharedEdits = 0;   // sube con cada cambio local, para descartar recargas que empezaron antes
 let appOffline = false; // true si se está mostrando la copia de caché por fallo de conexión
-let currentMonthKey = null; // se fija en applyLoadedData(), una vez cargados los datos
+let currentMonthKey = null; // mes de "Menú niños" al abrir; se fija en applyLoadedData()
 
 /* Conversión entre el objeto "día" anidado que usa el resto de la app
    (comidaNinos/comidaAdultos) y la fila plana que espera la pestaña
@@ -857,34 +1049,97 @@ function applyLoadedData(data) {
     (shopHidden[row.weekKey] = shopHidden[row.weekKey] || []).push(row.ingrediente);
   });
 
-  currentMonthKey = latestMonthWithKidsData();
+  applySharedLists(data);
+
+  const today = new Date();
+  ensureMonth(monthKeyOf(today.getFullYear(), today.getMonth()));
+  currentMonthKey = defaultKidsMonth();
+}
+function ensureMonth(monthKey) {
+  if (monthsData[monthKey]) return;
+  const [year, month] = monthKey.split("-").map(Number);
+  monthsData[monthKey] = { year, month: month - 1, days: {} };
 }
 
-// Elige por defecto el mes más reciente que ya tenga menú de los niños
-// (cole) cargado, en vez de simplemente el primero alfabéticamente — así
-// "Menú mensual" y "Menú niños" abren directamente en el mes actual de
-// verdad, no en el más antiguo guardado (p. ej. abril, si sigue en la Sheet).
-function latestMonthWithKidsData() {
-  const keys = Object.keys(monthsData).sort();
-  if (!keys.length) return null;
-  for (let i = keys.length - 1; i >= 0; i--) {
-    const days = monthsData[keys[i]].days;
-    const hasKidsData = Object.values(days).some(d => {
-      const k = d.comidaNinos || {};
-      return k.primero || k.segundo || k.guarnicion || k.postre;
-    });
-    if (hasKidsData) return keys[i];
-  }
-  return keys[keys.length - 1];
+// Admite también fechas escritas a mano en la hoja como "25/12/2026".
+function normalizeDateStr(v) {
+  const s = String(v || "").trim();
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return iso[0];
+  const es = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  return es ? es[3] + "-" + es[2].padStart(2, "0") + "-" + es[1].padStart(2, "0") : "";
 }
-
-/** Carga recetas, menú, compra y congelados desde la Google Sheet. Devuelve true si tuvo éxito. */
-async function loadAppData() {
+function applySharedLists(data) {
+  sharedReady = Array.isArray(data.notes) && Array.isArray(data.tasks);
+  notes = (data.notes || []).map(n => ({ id: String(n.id), date: normalizeDateStr(n.date), time: String(n.time || ""), text: String(n.text || "") })).filter(n => n.date);
+  tasks = (data.tasks || []).map(t => ({
+    id: String(t.id), text: String(t.text || ""), done: !!t.done, owner: String(t.owner || ""),
+    dueDate: normalizeDateStr(t.dueDate), category: String(t.category || "")
+  }));
+}
+/** Relee la agenda y los pendientes por si la otra persona ha cambiado algo. */
+async function refreshSharedLists() {
+  const editsBefore = sharedEdits;
   try {
+    const data = await fetchAllData();
+    if (!data || sharedEdits !== editsBefore) return;
+    applySharedLists(data);
+    saveJSON(LS_APP_CACHE, data);
+    renderShared();
+  } catch (err) {
+    console.error("No se han podido recargar la agenda y los pendientes:", err);
+  }
+}
+async function saveSharedItem(resource, item) {
+  sharedEdits++;
+  const res = await postToSheet({ resource, action: "set", item });
+  sharedEdits++;
+  if (!res) return false;
+  item.id = res.id;
+  const list = resource === "note" ? notes : tasks;
+  const idx = list.findIndex(x => x.id === item.id);
+  if (idx > -1) list[idx] = item; else list.push(item);
+  return true;
+}
+async function deleteSharedItem(resource, id) {
+  sharedEdits++;
+  const res = await postToSheet({ resource, action: "delete", id });
+  sharedEdits++;
+  if (!res) return false;
+  if (resource === "note") notes = notes.filter(n => n.id !== id);
+  else tasks = tasks.filter(t => t.id !== id);
+  return true;
+}
+
+// Mes con el que se abre "Menú niños": el actual si ya tiene el menú del
+// cole; si no, el más reciente que lo tenga.
+function defaultKidsMonth() {
+  const hasKidsData = key => Object.values(monthsData[key].days).some(d => mealItems(d.comidaNinos || {}).length);
+  const today = new Date(), todayKey = monthKeyOf(today.getFullYear(), today.getMonth());
+  if (hasKidsData(todayKey)) return todayKey;
+  return Object.keys(monthsData).sort().reverse().find(hasKidsData) || todayKey;
+}
+
+/** Lee todo de la Google Sheet. Devuelve null si la clave no vale (y ya se ha mostrado la pantalla para pedirla). */
+async function fetchAllData() {
+  let data = await callSheetApi({ resource: "all" });
+  if (!data) throw new Error("sin respuesta del servidor");
+  if (data.code) { lockApp(data.code); return null; }
+  if (!Array.isArray(data.recipes)) {
+    // El Code.gs publicado aún es el anterior a la clave: solo sabe leer con GET.
     const res = await fetch(SHEET_API_URL);
     if (!res.ok) throw new Error("HTTP " + res.status);
-    const data = await res.json();
-    if (!data || !Array.isArray(data.recipes)) throw new Error("Respuesta con formato inesperado");
+    data = await res.json();
+  }
+  if (!data || !Array.isArray(data.recipes)) throw new Error("Respuesta con formato inesperado");
+  return data;
+}
+
+/** Carga recetas, menú, compra y congelados desde la Google Sheet. Devuelve true si tuvo éxito, o null si hace falta la clave. */
+async function loadAppData() {
+  try {
+    const data = await fetchAllData();
+    if (!data) return null;
     applyLoadedData(data);
     appOffline = false;
     saveJSON(LS_APP_CACHE, data);
@@ -906,7 +1161,7 @@ async function callSheetApi(payload) {
     const res = await fetch(SHEET_API_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(Object.assign({ key: appKey }, payload))
     });
     if (!res.ok) throw new Error("HTTP " + res.status);
     return await res.json();
@@ -919,6 +1174,7 @@ async function callSheetApi(payload) {
 /** Para cambios (crear/editar/borrar): además avisa con un alert() si falla. */
 async function postToSheet(payload) {
   const data = await callSheetApi(payload);
+  if (data && data.code) { lockApp(data.code); return null; }
   if (!data || data.ok !== true) {
     const msg = (data && data.error) || "sin respuesta del servidor";
     console.error("Error guardando en la Google Sheet:", msg);
@@ -1044,10 +1300,7 @@ function getDay(monthKey, day) {
 }
 function monthKeyOf(year, month) { return year + "-" + String(month + 1).padStart(2, "0"); }
 function setDay(monthKey, day, data) {
-  if (!monthsData[monthKey]) {
-    const [y, mo] = monthKey.split("-").map(Number);
-    monthsData[monthKey] = { year: y, month: mo - 1, days: {} };
-  }
+  ensureMonth(monthKey);
   monthsData[monthKey].days[day] = data;
 }
 function monthLabel(key) {
@@ -1371,7 +1624,7 @@ document.getElementById("saveRecipe").onclick = async () => {
   renderFilterChips();
   renderRecipes();
   refreshRecipeDatalist();
-  renderMonth(currentMonthKey);
+  renderMenu();
 };
 document.getElementById("clearFiltersBtn").onclick = () => {
   activeMealFilters.clear(); activeCatFilters.clear(); activeOriginFilters.clear();
@@ -1386,18 +1639,49 @@ document.getElementById("searchInput").addEventListener("input", (e) => {
 /* ---------------------------------------------------------------
    RENDER: MENÚ MENSUAL
 --------------------------------------------------------------- */
-function renderMonthSelect() {
-  const sel = document.getElementById("monthSelect");
-  sel.innerHTML = "";
-  Object.keys(monthsData).sort().forEach(key => {
-    const opt = document.createElement("option");
-    opt.value = key; opt.textContent = monthLabel(key);
-    if (key === currentMonthKey) opt.selected = true;
-    sel.appendChild(opt);
-  });
-  sel.onchange = () => { currentMonthKey = sel.value; renderMonth(currentMonthKey); };
+let menuMode = "week"; // "week" | "month"
+let menuDate = parseIso(todayIso()); // la semana o el mes que se ve es el que contiene este día
+
+/** Semanas que se ven ahora mismo: [{week: [7 celdas], idx: nº de semana dentro del mes}]. */
+function visibleMenuWeeks() {
+  const weeks = buildMonthGrid(menuDate.year, menuDate.month).map((week, idx) => ({ week, idx }));
+  return menuMode === "month" ? weeks : weeks.filter(w => w.week.some(c => c.inMonth && c.day === menuDate.day));
 }
-document.getElementById("onlyCurrentWeekToggle").onchange = () => renderMonth(currentMonthKey);
+function menuPeriodLabel() {
+  if (menuMode === "month") return MONTH_NAMES[menuDate.month] + " " + menuDate.year;
+  const week = visibleMenuWeeks()[0].week, a = week[0], b = week[6];
+  const short = c => c.day + " " + shortMonth(c.month);
+  const year = b.year === new Date().getFullYear() ? "" : " " + b.year;
+  return (a.month === b.month ? a.day + " – " + b.day + " de " + MONTH_NAMES[b.month].toLowerCase() : short(a) + " – " + short(b)) + year;
+}
+function moveMenu(delta) {
+  const d = menuMode === "month"
+    ? new Date(menuDate.year, menuDate.month + delta, 1)
+    : new Date(menuDate.year, menuDate.month, menuDate.day + 7 * delta);
+  menuDate = { year: d.getFullYear(), month: d.getMonth(), day: d.getDate() };
+  renderMenu();
+}
+function setMenuMode(mode) {
+  const today = parseIso(todayIso());
+  // De mes a semana: la actual si está en ese mes.
+  if (mode === "week" && menuMode === "month" && menuDate.year === today.year && menuDate.month === today.month) menuDate = today;
+  menuMode = mode;
+  renderMenu();
+}
+/** Enseña entero un mes recién creado o importado. */
+function showWholeMonth(monthKey) {
+  menuMode = "month";
+  menuDate = parseIso(monthKey + "-01");
+  renderMenu();
+  renderKidsMonthSelect();
+  document.getElementById("kidsMonthSelect").value = monthKey;
+  renderKidsMenu(monthKey);
+  renderShoppingMonthSelect();
+}
+document.getElementById("menuPrev").onclick = () => moveMenu(-1);
+document.getElementById("menuNext").onclick = () => moveMenu(1);
+document.getElementById("menuToday").onclick = () => { menuDate = parseIso(todayIso()); renderMenu(); };
+document.querySelectorAll(".segmented button").forEach(b => { b.onclick = () => setMenuMode(b.dataset.mode); });
 
 /** Cambia a la pestaña "Lista de la compra" con el mes y la semana indicados ya seleccionados. */
 function goToShoppingWeek(monthKey, weekIdx) {
@@ -1406,6 +1690,7 @@ function goToShoppingWeek(monthKey, weekIdx) {
   document.querySelector('.tab-btn[data-tab="compra"]').classList.add("active");
   document.getElementById("panel-compra").classList.add("active");
 
+  ensureMonth(monthKey);
   renderShoppingMonthSelect();
   document.getElementById("shopMonthSelect").value = monthKey;
   renderShoppingWeekSelect();
@@ -1449,21 +1734,19 @@ function dayCategorySummary(dayData) {
   return Array.from(cats);
 }
 
-function renderMonth(monthKey) {
-  const m = monthsData[monthKey];
+function renderMenu() {
   const container = document.getElementById("monthContent");
   container.innerHTML = "";
-  if (!m) { container.innerHTML = "<p>Aún no tengo el menú de este mes.</p>"; return; }
-  const weeks = buildMonthGrid(m.year, m.month);
-  const today = new Date();
-  const isToday = cell => cell.year === today.getFullYear() && cell.month === today.getMonth() && cell.day === today.getDate();
-  let weekEntries = weeks.map((week, idx) => ({ week, idx }));
-  const onlyCurrentWeekToggle = document.getElementById("onlyCurrentWeekToggle");
-  if (onlyCurrentWeekToggle && onlyCurrentWeekToggle.checked) {
-    const match = weekEntries.find(e => e.week.some(isToday));
-    if (match) weekEntries = [match];
-  }
-  weekEntries.forEach(({ week, idx: weekIdx }) => {
+  const unit = menuMode === "month" ? "Mes" : "Semana";
+  document.getElementById("menuTitle").textContent = menuPeriodLabel();
+  [["menuPrev", "‹", " anterior"], ["menuNext", "›", " siguiente"]].forEach(([id, symbol, text]) => {
+    document.getElementById(id).textContent = symbol;
+    document.getElementById(id).setAttribute("aria-label", unit + text);
+  });
+  document.querySelectorAll(".segmented button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === menuMode)));
+  const monthKey = monthKeyOf(menuDate.year, menuDate.month);
+  const today = todayIso();
+  visibleMenuWeeks().forEach(({ week, idx: weekIdx }) => {
     const weekDiv = document.createElement("div");
     weekDiv.className = "week";
     const weekHeader = document.createElement("div");
@@ -1478,7 +1761,8 @@ function renderMonth(monthKey) {
     grid.className = "week-grid";
     week.forEach(cell => {
       const card = document.createElement("div");
-      const adjacentClass = cell.inMonth ? "" : " adjacent-month";
+      const adjacentClass = (cell.inMonth || menuMode === "week" ? "" : " adjacent-month") +
+        (isoDate(cell.year, cell.month, cell.day) === today ? " is-today" : "");
       const dayData = getDay(cell.mk, cell.day);
       const kidsItems = mealItems(dayData.comidaNinos);
       const adultItems = mealItems(dayData.comidaAdultos);
@@ -1488,7 +1772,7 @@ function renderMonth(monthKey) {
       if (!hasContent) {
         card.className = "day-card blank-day" + adjacentClass;
         card.innerHTML = `
-          <div style="position:absolute; top:10px; left:12px; font-size:11px; color:var(--text-soft);">${cell.dow} · ${cell.day} · ${MONTH_NAMES[cell.month]}</div>
+          <div style="position:absolute; top:10px; left:12px; font-size:11px; color:var(--text-soft);">${cell.dow} · ${cell.day} ${shortMonth(cell.month)}</div>
           <button class="add-link no-print">+ Añadir</button>
         `;
         card.querySelector(".add-link").onclick = () => openEditDayModal(cell.mk, cell.day, { readOnlyKids: true });
@@ -1504,7 +1788,7 @@ function renderMonth(monthKey) {
       const cenaAdultosLine = condensedMealLine(dayData.cena.adultos);
       card.innerHTML = `
         <div class="day-head">
-          <div><span class="dow">${cell.dow}</span><span class="num">${cell.day} · ${MONTH_NAMES[cell.month]}</span></div>
+          <div><span class="dow">${cell.dow}</span><span class="num">${cell.day} ${shortMonth(cell.month)}</span></div>
           <button class="edit-btn no-print">✎ Editar</button>
         </div>
         ${dayData.holiday ? `<div class="holiday-badge">🎉 ${escapeHtml(dayData.holidayName || "Festivo")}</div>` : ""}
@@ -1573,7 +1857,7 @@ function renderKidsMenu(monthKey) {
       card.className = "day-card";
       card.innerHTML = `
         <div class="day-head">
-          <div><span class="dow">${cell.dow}</span><span class="num">${cell.day} · ${MONTH_NAMES[m.month]}</span></div>
+          <div><span class="dow">${cell.dow}</span><span class="num">${cell.day} ${shortMonth(m.month)}</span></div>
           <button class="edit-btn no-print">✎ Editar</button>
         </div>
         ${dayData.holiday ? `<div class="holiday-badge">🎉 ${escapeHtml(dayData.holidayName || "Festivo")}</div>` : ""}
@@ -1631,7 +1915,7 @@ function openEditDayModal(monthKey, day, opts) {
   document.getElementById("dayCenaAdultosSegundo").value = data.cena.adultos.segundo || "";
 
   // Desde "Menú mensual" el menú de los niños se ve pero no se toca — solo
-  // se puede editar de verdad desde "Menú niños (cole)".
+  // se puede editar de verdad desde "Menú niños".
   ["dayPrimero","daySegundo","dayGuarnicion","dayPostre","dayCenaNinosPrimero","dayCenaNinosSegundo"]
     .forEach(id => { document.getElementById(id).disabled = readOnlyKids; });
   document.getElementById("kidsComidaBlock").classList.toggle("readonly", readOnlyKids);
@@ -1692,10 +1976,9 @@ document.getElementById("saveDayBtn").onclick = async () => {
   saveBtn.disabled = false; saveBtn.textContent = "Guardar";
   if (!ok) return; // el error ya se ha avisado dentro de postToSheet()
   document.getElementById("dayModalBackdrop").classList.remove("show");
-  renderMonthSelect();
-  renderMonth(currentMonthKey);
+  renderMenu();
   renderKidsMonthSelect();
-  renderKidsMenu(currentMonthKey);
+  renderKidsMenu(document.getElementById("kidsMonthSelect").value);
   renderShoppingMonthSelect();
   renderShoppingTab();
 };
@@ -1759,12 +2042,7 @@ document.getElementById("extractMenuBtn").onclick = async () => {
     }
     if (!monthsData[key]) monthsData[key] = { year, month: monthIdx, days: {} };
     res.days.forEach(row => { monthsData[key].days[row.day] = flatToDay(row); });
-    currentMonthKey = key;
-    renderMonthSelect();
-    renderMonth(key);
-    renderKidsMonthSelect();
-    renderKidsMenu(key);
-    renderShoppingMonthSelect();
+    showWholeMonth(key);
     status.style.color = "var(--green-dark)";
     status.textContent = "✅ Menú de " + res.days.length + " día(s) importado. Revisa el mes y ajusta lo que haga falta.";
     fileInput.value = "";
@@ -1800,12 +2078,7 @@ document.getElementById("createNewMonth").onclick = async () => {
   }
   if (!ok) return; // el error ya se ha avisado dentro de postToSheet()
   monthsData[key] = {year, month: monthIdx, days: {}};
-  currentMonthKey = key;
-  renderMonthSelect();
-  renderMonth(key);
-  renderKidsMonthSelect();
-  renderKidsMenu(key);
-  renderShoppingMonthSelect();
+  showWholeMonth(key);
   document.getElementById("newMonthBackdrop").classList.remove("show");
 };
 
@@ -1846,8 +2119,54 @@ function proteinCategoryOf(name) {
   return null;
 }
 function menuEligibleRecipes() {
-  return allRecipes().filter(r => r.inMenu !== false);
+  return allRecipes().filter(r => r.inMenu !== false && !excludedByPauta(r));
 }
+
+/* Reglas de la pauta de la nutricionista que aplica "Generar menú aleatorio". */
+
+// Ternera como mucho una vez cada 10 días. La carne picada, las albóndigas o
+// las hamburguesas cuentan como ternera salvo que digan de qué son.
+const TERNERA_RE = /\b(ternera|vaca|vacuno|buey)\b/i;
+const TERNERA_MIN_GAP_DAYS = 10;
+const PICADA_RE = /\b(carne picada|alb[oó]ndigas?|hamburguesas?)(?:\s+de\s+([a-záéíóúñ]+))?/gi;
+const NO_TERNERA_RE = /^(pollo|pavo|cerdo|cordero|conejo|pescado|merluza|bacalao|at[uú]n|salm[oó]n|sepia|calamar|garbanzos?|lentejas?|alubias?|verduras?|quinoa|espinacas?|calabac[ií]n|berenjenas?|setas|champi[ñn]ones)$/i;
+const VEGETAL_RE = /\b(vegetal|veganas?|tofu|soja|seit[aá]n)\b/i;
+function mentionsTernera(text) {
+  if (TERNERA_RE.test(text)) return true;
+  if (VEGETAL_RE.test(text)) return false;
+  const hits = [...text.matchAll(PICADA_RE)];
+  return hits.length > 0 && hits.every(m => !(m[2] && NO_TERNERA_RE.test(m[2])));
+}
+function recipeText(r) { return [r.name].concat(r.ingredients || []).join(" · "); }
+function isTerneraRecipe(r) { return mentionsTernera(recipeText(r)); }
+function isTerneraDish(name) {
+  if (!name) return false;
+  const r = findRecipeByName(name);
+  return r ? isTerneraRecipe(r) : mentionsTernera(name);
+}
+
+// Fruta: máximo 2 piezas al día. Cuenta cada plato cuyo nombre lleve fruta
+// (la categoría "Fruta" del recetario se usa también para tomate, kétchup…).
+const MAX_FRUTA_DIA = 2;
+const FRUTA_RE = /\b(fruta|frutas|frutos rojos|manzanas?|peras?|pl[aá]tanos?|bananas?|kiwis?|naranjas?|mandarinas?|fresas?|fresones|ar[aá]ndanos|frambuesas|moras|mel[oó]n|sand[ií]a|uvas?|pi[ñn]a|melocot[oó]n|nectarinas?|mango|cerezas|higos?|granadas?|caquis?|ciruelas?|albaricoques?)\b/i;
+function isFruitDish(name) { return !!name && FRUTA_RE.test(name); }
+
+// Nunca pescados con mucho mercurio ni zumos (la fruta, entera).
+const MERCURIO_RE = /\b(pez espada|emperador|panga|at[uú]n rojo|tibur[oó]n|lucio)\b/i;
+const ZUMO_RE = /\bzumos?\b/i;
+function excludedByPauta(r) { return MERCURIO_RE.test(recipeText(r)) || ZUMO_RE.test(r.name); }
+
+// Solo lo que se come en casa (la comida del cole de los niños no cuenta),
+// sin repetir: la cena de niños y adultos suele ser el mismo plato.
+function homeDishes(day) {
+  return [...new Set([day.desayuno, day.merienda]
+    .concat(mealItems(day.comidaAdultos), mealItems(day.cena.ninos), mealItems(day.cena.adultos))
+    .filter(Boolean))];
+}
+function dayHasTernera(day) { return homeDishes(day).some(isTerneraDish); }
+function fruitCount(day) { return homeDishes(day).filter(isFruitDish).length; }
+// Número de día absoluto (en UTC para que los cambios de hora no descuadren las restas).
+function dayNumberOf(year, month, day) { return Math.round(Date.UTC(year, month, day) / 86400000); }
 function buildMenuPools() {
   const comida = menuEligibleRecipes().filter(r => r.meals.includes("Comida"));
   const primero = comida.filter(r =>
@@ -1881,9 +2200,8 @@ function pickRandomRecipe(list, avoidNames) {
   return use.length ? use[Math.floor(Math.random() * use.length)] : null;
 }
 
-function generateRandomMonth(monthKey) {
-  const m = monthsData[monthKey];
-  if (!m) return [];
+/** Rellena los huecos de los días indicados (celdas de buildMonthGrid, en orden). */
+function generateRandomMenu(allCells) {
   const pools = buildMenuPools();
   const targetShare = {pescado:0.30, legumbre:0.30, carne:0.25, huevo:0.15};
   const counts = {pescado:0, carne:0, huevo:0, legumbre:0};
@@ -1893,22 +2211,42 @@ function generateRandomMonth(monthKey) {
   const recentMeriendas = [];
   const daysFilled = [];
 
-  // Recorre TODAS las celdas visibles del mes (incluidas las de fuera del mes
-  // natural que completan la primera/última semana), no solo los días del
-  // mes en curso — así "Generar menú aleatorio" rellena el mes tal y como se
-  // ve en pantalla. Cada celda guarda su propia clave de mes (mk), así que
-  // los días de un mes vecino se guardan en su mes real.
-  const weeks = buildMonthGrid(m.year, m.month);
-  const allCells = weeks.flat();
+  // Los tres días anteriores también cuentan para no repetir platos.
+  for (let n = 3; n > 0; n--) {
+    const t = new Date(allCells[0].year, allCells[0].month, allCells[0].day - n);
+    const d = getDay(monthKeyOf(t.getFullYear(), t.getMonth()), t.getDate());
+    recentAdultDishes.push(...[d.comidaAdultos.segundo, d.comidaAdultos.primero].filter(Boolean));
+    if (d.desayuno) recentDesayunos.push(d.desayuno);
+    if (d.merienda) recentMeriendas.push(d.merienda);
+  }
+
+  // Días que ya tienen ternera, incluidos los de justo antes y después de lo
+  // visible: un plato de ternera puesto a mano el día 28 del mes anterior
+  // también bloquea los primeros días de este.
+  const terneraDays = [];
+  const firstN = dayNumberOf(allCells[0].year, allCells[0].month, allCells[0].day);
+  const lastCell = allCells[allCells.length - 1];
+  const lastN = dayNumberOf(lastCell.year, lastCell.month, lastCell.day);
+  for (let n = firstN - (TERNERA_MIN_GAP_DAYS - 1); n <= lastN + (TERNERA_MIN_GAP_DAYS - 1); n++) {
+    const t = new Date(n * 86400000);
+    const d = getDay(monthKeyOf(t.getUTCFullYear(), t.getUTCMonth()), t.getUTCDate());
+    if (dayHasTernera(d)) terneraDays.push(n);
+  }
 
   allCells.forEach(cell => {
     const dayNum = cell.day, cellMk = cell.mk;
     const day = getDay(cellMk, dayNum);
     if (day.holiday) return; // no se toca un día marcado como festivo
     let changed = false;
+    const todayN = dayNumberOf(cell.year, cell.month, dayNum);
+    const allowed = list => {
+      const noTernera = dayHasTernera(day) || terneraDays.some(n => Math.abs(n - todayN) < TERNERA_MIN_GAP_DAYS);
+      const noFruta = fruitCount(day) >= MAX_FRUTA_DIA;
+      return list.filter(r => !(noTernera && isTerneraRecipe(r)) && !(noFruta && isFruitDish(r.name)));
+    };
 
     if (!day.desayuno) {
-      const options = menuEligibleRecipes().filter(r => r.meals.includes("Desayuno"));
+      const options = allowed(menuEligibleRecipes().filter(r => r.meals.includes("Desayuno")));
       const pick = pickRandomRecipe(options, recentDesayunos.slice(-2));
       if (pick) { day.desayuno = pick.name; recentDesayunos.push(pick.name); changed = true; }
     }
@@ -1924,16 +2262,22 @@ function generateRandomMonth(monthKey) {
         weights[cat] = w;
       });
       const chosenCat = weightedPick(weights);
-      const segundoPool = pools[chosenCat] && pools[chosenCat].length ? pools[chosenCat] : pools.segundo;
+      let segundoPool = allowed(pools[chosenCat] || []);
+      if (!segundoPool.length) segundoPool = allowed(pools.segundo);
       const segundoR = pickRandomRecipe(segundoPool, recentAdultDishes.slice(-3));
+      // Se va guardando plato a plato para que las reglas de ternera y fruta
+      // tengan en cuenta lo ya elegido ese día.
+      day.comidaAdultos = { primero: "", segundo: segundoR ? segundoR.name : "", guarnicion: "", postre: "" };
       let primeroR;
       if (chosenCat === "legumbre") {
         primeroR = segundoR; // el guiso de legumbre ya hace de plato único
       } else {
-        primeroR = pickRandomRecipe(pools.primero, recentAdultDishes.slice(-3).concat(segundoR ? [segundoR.name] : []));
+        primeroR = pickRandomRecipe(allowed(pools.primero), recentAdultDishes.slice(-3).concat(segundoR ? [segundoR.name] : []));
       }
-      const guarnicionR = pickRandomRecipe(pools.guarnicion, []);
-      const postreName = Math.random() < 0.85 ? "Fruta de temporada" : "Yogur sabor";
+      if (primeroR) day.comidaAdultos.primero = primeroR.name;
+      const guarnicionR = pickRandomRecipe(allowed(pools.guarnicion), []);
+      if (guarnicionR) day.comidaAdultos.guarnicion = guarnicionR.name;
+      const postreName = (fruitCount(day) < MAX_FRUTA_DIA && Math.random() < 0.85) ? "Fruta de temporada" : "Yogur natural de cabra";
       day.comidaAdultos = {
         primero: primeroR ? primeroR.name : "",
         segundo: (chosenCat !== "legumbre" && segundoR) ? segundoR.name : "",
@@ -1955,7 +2299,9 @@ function generateRandomMonth(monthKey) {
       else if (lunchProtein === "carne") filtered = cenaRecipes.filter(r => r.cats.includes("Proteína animal (pescado/marisco)"));
       else if (lunchProtein === "huevo") filtered = cenaRecipes.filter(r => r.cats.includes("Proteína animal (pescado/marisco)") || /Hortalizas/i.test(r.name));
       else filtered = cenaRecipes;
-      const pick = pickRandomRecipe(filtered.length ? filtered : cenaRecipes, []);
+      let cenaPool = allowed(filtered);
+      if (!cenaPool.length) cenaPool = allowed(cenaRecipes);
+      const pick = pickRandomRecipe(cenaPool, []);
       if (pick) {
         day.cena = { ninos: { primero: pick.name, segundo: "" }, adultos: { primero: pick.name, segundo: "" } };
         changed = true;
@@ -1966,12 +2312,13 @@ function generateRandomMonth(monthKey) {
     // de semana no sigue esa rutina, así que se deja siempre a mano.
     const isWeekend = cell.dow === "Sáb" || cell.dow === "Dom";
     if (!day.merienda && !isWeekend) {
-      const options = menuEligibleRecipes().filter(r => r.meals.includes("Merienda"));
+      const options = allowed(menuEligibleRecipes().filter(r => r.meals.includes("Merienda")));
       const pick = pickRandomRecipe(options, recentMeriendas.slice(-2));
       if (pick) { day.merienda = pick.name; recentMeriendas.push(pick.name); changed = true; }
     }
 
     if (changed) { setDay(cellMk, dayNum, day); daysFilled.push({ mk: cellMk, day: dayNum }); }
+    if (dayHasTernera(day) && !terneraDays.includes(todayN)) terneraDays.push(todayN);
   });
 
   return daysFilled;
@@ -1979,24 +2326,24 @@ function generateRandomMonth(monthKey) {
 
 document.getElementById("randomMenuBtn").onclick = async () => {
   const ok = confirm(
-    "Voy a proponer desayuno, comida de adultos, merienda (excepto fines de semana) y cena para todos los días que ves en pantalla de " + monthLabel(currentMonthKey) +
-    " (incluidos los de otros meses que completan la semana) que tengas vacíos, cuidando la variedad " +
-    "(evitando repetir mucho lo mismo), dando más peso a pescado, legumbres y fruta, y variando respecto a " +
-    "lo que coman los niños ese día. No tocaré nada de lo que ya hayas rellenado ni el menú de los niños.\n\n¿Continuar?"
+    "Voy a proponer desayuno, comida de adultos, merienda (excepto fines de semana) y cena para los días vacíos que ves en pantalla (" + menuPeriodLabel() +
+    "), cuidando la variedad " +
+    "(evitando repetir mucho lo mismo), dando más peso a pescado, legumbres y fruta, variando respecto a " +
+    "lo que coman los niños ese día y siguiendo la pauta de la nutricionista: ternera como mucho una vez cada " +
+    TERNERA_MIN_GAP_DAYS + " días, como mucho " + MAX_FRUTA_DIA + " piezas de fruta al día, sin zumos y sin pescados con mucho mercurio. No tocaré nada de lo que ya hayas rellenado ni el menú de los niños.\n\n¿Continuar?"
   );
   if (!ok) return;
   const btn = document.getElementById("randomMenuBtn");
   btn.disabled = true; btn.textContent = "Generando…";
-  const changedDays = generateRandomMonth(currentMonthKey);
+  const changedDays = generateRandomMenu(visibleMenuWeeks().flatMap(w => w.week));
   const saved = await persistDays(changedDays);
-  btn.disabled = false; btn.textContent = "🎲 Generar menú aleatorio";
+  btn.disabled = false; btn.textContent = "Generar menú aleatorio";
   if (!saved) return; // el error ya se ha avisado dentro de postToSheet()
-  renderMonth(currentMonthKey);
-  renderKidsMenu(currentMonthKey);
+  renderMenu();
   renderShoppingTab();
   alert(changedDays.length > 0
-    ? "Listo. He completado " + changedDays.length + " día(s) de " + monthLabel(currentMonthKey) + ". Revísalo y edita cualquier día si quieres cambiar algo."
-    : "No había días vacíos que rellenar en " + monthLabel(currentMonthKey) + "."
+    ? "Listo. He completado " + changedDays.length + " día(s): " + menuPeriodLabel() + ". Revísalo y edita cualquier día si quieres cambiar algo."
+    : "No había días vacíos que rellenar: " + menuPeriodLabel() + "."
   );
 };
 
@@ -2012,7 +2359,7 @@ function renderShoppingMonthSelect() {
     opt.value = key; opt.textContent = monthLabel(key);
     sel.appendChild(opt);
   });
-  sel.value = monthsData[prevVal] ? prevVal : currentMonthKey;
+  sel.value = monthsData[prevVal] ? prevVal : todayIso().slice(0, 7);
   sel.onchange = () => { renderShoppingWeekSelect(); renderShoppingTab(); };
 }
 function renderShoppingWeekSelect() {
@@ -2028,6 +2375,7 @@ function renderShoppingWeekSelect() {
     opt.value = idx;
     opt.textContent = "Semana del " + inMonthDays[0] + " al " + inMonthDays[inMonthDays.length-1] + " de " + MONTH_NAMES[m.month];
     weekSel.appendChild(opt);
+    if (week.some(c => isoDate(c.year, c.month, c.day) === todayIso())) weekSel.value = String(idx);
   });
   weekSel.onchange = () => { renderShoppingDaySelect(); renderShoppingTab(); };
   renderShoppingDaySelect();
@@ -2347,6 +2695,305 @@ function renderSeason() {
 }
 
 /* ---------------------------------------------------------------
+   RENDER: AGENDA Y PENDIENTES
+--------------------------------------------------------------- */
+const TASK_CATEGORIES = ["Casa", "Niños", "Papeles", "Compras", "Otros"];
+const DUE_SOON_DAYS = 3;
+const DOW_LONG = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
+
+function isoDate(year, month, day) { return monthKeyOf(year, month) + "-" + String(day).padStart(2, "0"); }
+function todayIso() { const d = new Date(); return isoDate(d.getFullYear(), d.getMonth(), d.getDate()); }
+function parseIso(iso) { const [y, m, d] = iso.split("-").map(Number); return { year: y, month: m - 1, day: d }; }
+function daysFromToday(iso) {
+  const a = parseIso(iso), b = parseIso(todayIso());
+  return dayNumberOf(a.year, a.month, a.day) - dayNumberOf(b.year, b.month, b.day);
+}
+function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+
+let agendaSelected = todayIso();
+let agendaView = parseIso(agendaSelected);
+let editingNoteId = null;
+let editingTaskId = null;
+let taskOwnerFilter = "";
+let taskCategoryFilter = "";
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function iconButton(symbol, label, className, onClick) {
+  const b = el("button", "icon-btn" + (className ? " " + className : ""), symbol);
+  b.type = "button"; b.title = label; b.setAttribute("aria-label", label); b.onclick = onClick;
+  return b;
+}
+function emptyItem(text) { return el("li", "shared-empty", text); }
+function notesOn(iso) { return notes.filter(n => n.date === iso).sort((a, b) => (a.time || "").localeCompare(b.time || "")); }
+function openTasksDue(iso) { return tasks.filter(t => !t.done && t.dueDate === iso); }
+
+function renderShared() {
+  document.querySelectorAll(".shared-setup").forEach(box => {
+    box.hidden = sharedReady || appOffline;
+    box.textContent = "⚠️ Falta un paso para usar esta pestaña: pegar el nuevo Code.gs en Apps Script y publicar una nueva versión. Hasta entonces no se puede guardar nada aquí.";
+  });
+  document.getElementById("noteSubmit").disabled = !sharedReady;
+  document.getElementById("taskSubmit").disabled = !sharedReady;
+  renderAgenda();
+  renderTasks();
+}
+
+function renderAgenda() {
+  const { year, month } = agendaView;
+  document.getElementById("agendaTitle").textContent = MONTH_NAMES[month] + " " + year;
+  const grid = document.getElementById("agendaGrid");
+  grid.replaceChildren(...DOW_NAMES.map(d => el("div", "agenda-dow", d)));
+  const today = todayIso();
+  buildMonthGrid(year, month).flat().forEach(cell => {
+    const iso = isoDate(cell.year, cell.month, cell.day);
+    const dayNotes = notesOn(iso), dayTasks = openTasksDue(iso);
+    const holiday = getDay(cell.mk, cell.day).holiday;
+    const btn = el("button", "agenda-cell" + (cell.inMonth ? "" : " out") + (iso === today ? " today" : "") + (iso === agendaSelected ? " selected" : ""));
+    btn.type = "button";
+    btn.dataset.date = iso;
+    btn.setAttribute("aria-pressed", String(iso === agendaSelected));
+    btn.setAttribute("aria-label", cell.day + " de " + MONTH_NAMES[cell.month].toLowerCase() +
+      (holiday ? ", festivo" : "") +
+      (dayNotes.length ? ", " + plural(dayNotes.length, "nota", "notas") : "") +
+      (dayTasks.length ? ", " + plural(dayTasks.length, "pendiente", "pendientes") : ""));
+    const num = el("span", "num");
+    num.append(el("b", "", cell.day));
+    if (holiday) num.append(el("span", "", "🎉"));
+    btn.append(num);
+    const items = dayNotes.map(n => ({ text: (n.time ? n.time + " " : "") + n.text, task: false }))
+      .concat(dayTasks.map(t => ({ text: "☐ " + t.text, task: true })));
+    items.slice(0, 3).forEach(i => btn.append(el("span", "agenda-item" + (i.task ? " task" : ""), i.text)));
+    if (items.length > 3) btn.append(el("span", "agenda-more", "+" + (items.length - 3) + " más"));
+    const dots = el("span", "agenda-dots");
+    items.slice(0, 4).forEach(i => dots.append(el("i", i.task ? "task" : "")));
+    btn.append(dots);
+    btn.onclick = () => selectAgendaDay(iso);
+    grid.append(btn);
+  });
+  renderAgendaDay();
+}
+
+function selectAgendaDay(iso) {
+  if (iso !== agendaSelected) resetNoteForm();
+  agendaSelected = iso;
+  agendaView = parseIso(iso);
+  const focusInGrid = document.getElementById("agendaGrid").contains(document.activeElement);
+  renderAgenda();
+  if (focusInGrid) document.querySelector(".agenda-cell.selected").focus({ preventScroll: true });
+}
+
+function renderAgendaDay() {
+  const { year, month, day } = parseIso(agendaSelected);
+  const dow = DOW_LONG[(new Date(year, month, day).getDay() + 6) % 7];
+  document.getElementById("agendaDayTitle").textContent =
+    dow[0].toUpperCase() + dow.slice(1) + ", " + day + " de " + MONTH_NAMES[month].toLowerCase();
+
+  const dayNotes = notesOn(agendaSelected);
+  document.getElementById("agendaNotes").replaceChildren(...(dayNotes.length ? dayNotes.map(n => {
+    const li = el("li"), body = el("div", "body");
+    if (n.time) body.append(el("span", "time", n.time));
+    body.append(el("span", "txt", n.text));
+    li.append(body,
+      iconButton("✎", "Editar nota", "", () => editNote(n)),
+      iconButton("✕", "Eliminar nota", "remove", async () => {
+        if (!confirm("¿Eliminar la nota «" + n.text + "»?")) return;
+        if (!await deleteSharedItem("note", n.id)) return;
+        if (editingNoteId === n.id) resetNoteForm();
+        renderAgenda();
+      }));
+    return li;
+  }) : [emptyItem("Nada apuntado.")]));
+
+  const dayTasks = tasks.filter(t => t.dueDate === agendaSelected);
+  document.getElementById("agendaTasks").replaceChildren(...(dayTasks.length
+    ? dayTasks.map(t => taskItem(t, false)) : [emptyItem("Ninguno.")]));
+
+  const d = getDay(monthKeyOf(year, month), day);
+  const lines = [
+    ["Festivo", d.holiday ? (d.holidayName || "Sin cole") : "", ""],
+    ["Comida niños", condensedMealLine(d.comidaNinos), "kids"],
+    ["Comida adultos", condensedMealLine(d.comidaAdultos, false), "adults"],
+    ["Cena niños", condensedMealLine(d.cena.ninos), "kids"],
+    ["Cena adultos", condensedMealLine(d.cena.adultos), "adults"],
+  ].filter(l => l[1]);
+  document.getElementById("agendaMenu").replaceChildren(...(lines.length ? lines.map(([label, text, cls]) => {
+    const div = el("div", "meal-line " + cls);
+    div.append(el("b", "", label + ":"), " " + text);
+    return div;
+  }) : [el("div", "shared-empty", "Sin menú para este día.")]));
+}
+
+function moveAgendaMonth(delta) {
+  const d = new Date(agendaView.year, agendaView.month + delta, 1);
+  agendaView = { year: d.getFullYear(), month: d.getMonth(), day: 1 };
+  renderAgenda();
+}
+document.getElementById("agendaPrev").onclick = () => moveAgendaMonth(-1);
+document.getElementById("agendaNext").onclick = () => moveAgendaMonth(1);
+document.getElementById("agendaToday").onclick = () => selectAgendaDay(todayIso());
+
+function resetNoteForm() {
+  editingNoteId = null;
+  document.getElementById("noteForm").reset();
+  document.getElementById("noteDateField").hidden = true;
+  document.getElementById("noteCancel").hidden = true;
+  document.getElementById("noteSubmit").textContent = "+ Añadir";
+}
+function editNote(n) {
+  editingNoteId = n.id;
+  document.getElementById("noteText").value = n.text;
+  document.getElementById("noteTime").value = n.time;
+  document.getElementById("noteDate").value = n.date;
+  document.getElementById("noteDateField").hidden = false;
+  document.getElementById("noteCancel").hidden = false;
+  document.getElementById("noteSubmit").textContent = "Guardar";
+  document.getElementById("noteText").focus();
+}
+document.getElementById("noteCancel").onclick = resetNoteForm;
+document.getElementById("noteForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const text = document.getElementById("noteText").value.trim();
+  if (!text) { document.getElementById("noteText").focus(); return; }
+  const date = editingNoteId ? (document.getElementById("noteDate").value || agendaSelected) : agendaSelected;
+  const item = { id: editingNoteId || "", date, time: document.getElementById("noteTime").value, text };
+  const btn = document.getElementById("noteSubmit"), label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Guardando…";
+  const ok = await saveSharedItem("note", item);
+  btn.disabled = false; btn.textContent = label;
+  if (!ok) return; // el error ya se ha avisado dentro de postToSheet()
+  resetNoteForm();
+  selectAgendaDay(date);
+};
+
+function dueTag(t) {
+  const diff = daysFromToday(t.dueDate);
+  const { year, month, day } = parseIso(t.dueDate);
+  const dateText = day + " " + shortMonth(month) + (year === new Date().getFullYear() ? "" : " " + year);
+  if (t.done || diff > DUE_SOON_DAYS) return el("span", "tag due", dateText);
+  if (diff < 0) return el("span", "tag due late", "Venció hace " + plural(-diff, "día", "días") + " · " + dateText);
+  const when = diff === 0 ? "Vence hoy" : diff === 1 ? "Vence mañana" : "Vence en " + diff + " días";
+  return el("span", "tag due soon", when + " · " + dateText);
+}
+
+function taskItem(t, withActions) {
+  const li = el("li", t.done ? "done" : ""), body = el("div", "body"), check = el("input");
+  check.type = "checkbox"; check.checked = t.done;
+  check.setAttribute("aria-label", "Hecho: " + t.text);
+  check.onchange = async () => {
+    check.disabled = true;
+    await saveSharedItem("task", Object.assign({}, t, { done: check.checked }));
+    renderShared();
+  };
+  body.append(el("div", "txt", t.text));
+  const tags = el("div", "tag-row");
+  if (t.dueDate && withActions) tags.append(dueTag(t));
+  if (t.owner) tags.append(el("span", "tag audience", t.owner));
+  if (t.category) tags.append(el("span", "tag meal", t.category));
+  if (tags.children.length) body.append(tags);
+  li.append(check, body);
+  if (withActions) {
+    li.append(
+      iconButton("✎", "Editar pendiente", "", () => editTask(t)),
+      iconButton("✕", "Eliminar pendiente", "remove", async () => {
+        if (!confirm("¿Eliminar el pendiente «" + t.text + "»?")) return;
+        if (!await deleteSharedItem("task", t.id)) return;
+        if (editingTaskId === t.id) resetTaskForm();
+        renderShared();
+      }));
+  }
+  return li;
+}
+
+function taskOwners() { return [...new Set(tasks.map(t => t.owner).filter(Boolean))].sort((a, b) => a.localeCompare(b)); }
+
+function renderTaskFilter(groupId, boxId, allLabel, values, current, onPick) {
+  document.getElementById(groupId).hidden = !values.length;
+  document.getElementById(boxId).replaceChildren(...["", ...values].map(v => {
+    const chip = el("button", "chip" + (v === current ? " active" : ""), v || allLabel);
+    chip.type = "button";
+    chip.setAttribute("aria-pressed", String(v === current));
+    chip.onclick = () => { onPick(v); renderTasks(); };
+    return chip;
+  }));
+}
+
+function renderTasks() {
+  const owners = taskOwners();
+  const categories = TASK_CATEGORIES.filter(c => tasks.some(t => t.category === c));
+  if (!owners.includes(taskOwnerFilter)) taskOwnerFilter = "";
+  if (!categories.includes(taskCategoryFilter)) taskCategoryFilter = "";
+  renderTaskFilter("taskOwnerFilterGroup", "taskOwnerFilters", "Todos", owners, taskOwnerFilter, v => { taskOwnerFilter = v; });
+  renderTaskFilter("taskCategoryFilterGroup", "taskCategoryFilters", "Todas", categories, taskCategoryFilter, v => { taskCategoryFilter = v; });
+  document.getElementById("taskOwnersList").replaceChildren(...[...new Set(owners.concat("Los dos"))].map(o => { const opt = el("option"); opt.value = o; return opt; }));
+
+  const visible = tasks.filter(t => (!taskOwnerFilter || t.owner === taskOwnerFilter) && (!taskCategoryFilter || t.category === taskCategoryFilter));
+  // Primero lo que antes vence; sin fecha, al final.
+  const open = visible.filter(t => !t.done).sort((a, b) => (a.dueDate || "9999").localeCompare(b.dueDate || "9999"));
+  const done = visible.filter(t => t.done).reverse();
+  document.getElementById("tasksOpen").replaceChildren(...(open.length
+    ? open.map(t => taskItem(t, true))
+    : [emptyItem(tasks.some(t => !t.done) ? "Nada pendiente con estos filtros." : "Nada pendiente. Añade lo primero arriba.")]));
+  document.getElementById("tasksDoneBox").hidden = !done.length;
+  document.getElementById("tasksDoneSummary").textContent = "Hechos (" + done.length + ")";
+  document.getElementById("tasksDone").replaceChildren(...done.map(t => taskItem(t, true)));
+
+  const urgent = tasks.filter(t => !t.done && t.dueDate && daysFromToday(t.dueDate) <= 0).length;
+  const badge = document.getElementById("tasksTabCount");
+  badge.hidden = !urgent;
+  badge.textContent = urgent;
+  badge.title = plural(urgent, "pendiente vencido o que vence hoy", "pendientes vencidos o que vencen hoy");
+}
+
+document.getElementById("taskCategory").replaceChildren(...["", ...TASK_CATEGORIES].map(c => { const o = el("option", "", c || "Sin categoría"); o.value = c; return o; }));
+function resetTaskForm() {
+  editingTaskId = null;
+  document.getElementById("taskForm").reset();
+  document.getElementById("taskCancel").hidden = true;
+  document.getElementById("taskSubmit").textContent = "+ Añadir";
+}
+function editTask(t) {
+  editingTaskId = t.id;
+  document.getElementById("taskText").value = t.text;
+  document.getElementById("taskOwner").value = t.owner;
+  document.getElementById("taskDue").value = t.dueDate;
+  document.getElementById("taskCategory").value = t.category;
+  document.getElementById("taskCancel").hidden = false;
+  document.getElementById("taskSubmit").textContent = "Guardar";
+  document.getElementById("taskText").focus();
+}
+document.getElementById("taskCancel").onclick = resetTaskForm;
+document.getElementById("taskForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const text = document.getElementById("taskText").value.trim();
+  if (!text) { document.getElementById("taskText").focus(); return; }
+  const ownerTyped = document.getElementById("taskOwner").value.trim();
+  // "ana" y "Ana" son la misma persona: se reutiliza el nombre ya guardado.
+  const owner = taskOwners().find(o => o.toLowerCase() === ownerTyped.toLowerCase()) || ownerTyped;
+  const previous = tasks.find(t => t.id === editingTaskId);
+  const item = {
+    id: editingTaskId || "", text, done: !!(previous && previous.done), owner,
+    dueDate: document.getElementById("taskDue").value, category: document.getElementById("taskCategory").value
+  };
+  const btn = document.getElementById("taskSubmit"), label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Guardando…";
+  const ok = await saveSharedItem("task", item);
+  btn.disabled = false; btn.textContent = label;
+  if (!ok) return; // el error ya se ha avisado dentro de postToSheet()
+  resetTaskForm();
+  renderShared();
+};
+
+document.addEventListener("visibilitychange", () => {
+  const active = document.querySelector(".tab-btn.active").dataset.tab;
+  if (document.visibilityState === "visible" && (active === "agenda" || active === "pendientes")) refreshSharedLists();
+});
+
+/* ---------------------------------------------------------------
    TABS
 --------------------------------------------------------------- */
 document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -2355,6 +3002,8 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
     document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
     btn.classList.add("active");
     document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+    btn.scrollIntoView({ block: "nearest", inline: "center" });
+    if (btn.dataset.tab === "agenda" || btn.dataset.tab === "pendientes") { renderShared(); refreshSharedLists(); }
     if (btn.dataset.tab === "compra") renderShoppingTab();
     if (btn.dataset.tab === "kids") renderKidsMenu(document.getElementById("kidsMonthSelect").value || currentMonthKey);
   };
@@ -2366,15 +3015,70 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
    Sheet), así que la app entera espera a que lleguen los datos antes
    de pintarse.
 --------------------------------------------------------------- */
+/** Tapa la app y pide la clave ("auth"), o avisa de que aún no se ha creado en Apps Script ("nokey"). */
+function lockApp(code) {
+  const triedKey = appKey;
+  appKey = "";
+  // Sin clave válida no se deja tampoco la copia guardada en este dispositivo.
+  try { localStorage.removeItem(LS_APP_KEY); localStorage.removeItem(LS_APP_CACHE); } catch (e) { /* nada guardado */ }
+  const missing = code === "nokey";
+  document.getElementById("lockText").textContent = missing
+    ? "Falta crear la clave de la app. En Apps Script: Configuración del proyecto → Propiedades del script → añade APP_KEY con la clave que queráis."
+    : "Escribe la clave de la familia. Solo hay que ponerla una vez en cada dispositivo.";
+  document.getElementById("lockFields").hidden = missing;
+  document.getElementById("lockSubmit").textContent = missing ? "Ya está, reintentar" : "Entrar";
+  const error = document.getElementById("lockError");
+  error.hidden = missing || !triedKey;
+  error.textContent = "Esa clave no es correcta.";
+  document.querySelector(".app").inert = true;
+  document.querySelectorAll(".modal-backdrop.show").forEach(m => m.classList.remove("show"));
+  document.getElementById("lockScreen").hidden = false;
+  const overlay = document.getElementById("appLoadingOverlay");
+  if (overlay) overlay.remove();
+  if (!missing) document.getElementById("lockKey").select();
+}
+document.getElementById("lockShow").onchange = (e) => {
+  document.getElementById("lockKey").type = e.target.checked ? "text" : "password";
+};
+document.getElementById("lockForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const typed = document.getElementById("lockKey").value.trim();
+  const asksKey = !document.getElementById("lockFields").hidden;
+  if (asksKey && !typed) { document.getElementById("lockKey").focus(); return; }
+  const btn = document.getElementById("lockSubmit"), error = document.getElementById("lockError");
+  appKey = typed;
+  btn.disabled = true; btn.textContent = "Comprobando…"; error.hidden = true;
+  const ok = await initApp();
+  btn.disabled = false;
+  if (ok === null) return; // lockApp() ya ha dejado puesto el mensaje
+  btn.textContent = asksKey ? "Entrar" : "Ya está, reintentar";
+  if (!ok) { // sin conexión: no se sabe si la clave vale, así que no se guarda
+    appKey = "";
+    error.textContent = "No se ha podido conectar para comprobar la clave. Inténtalo de nuevo.";
+    error.hidden = false;
+    return;
+  }
+  try { localStorage.setItem(LS_APP_KEY, typed); } catch (err) { /* se pedirá otra vez la próxima */ }
+  document.getElementById("lockKey").value = "";
+  document.getElementById("lockScreen").hidden = true;
+  document.querySelector(".app").inert = false;
+};
+document.getElementById("forgetKeyBtn").onclick = () => {
+  if (!confirm("La app volverá a pedir la clave en este dispositivo. ¿Continuar?")) return;
+  appKey = "";
+  document.getElementById("lockKey").value = "";
+  lockApp("auth");
+};
+
 async function initApp() {
   const banner = document.getElementById("recipesOfflineBanner");
   const ok = await loadAppData();
+  if (ok === null) return null;
   if (banner) banner.style.display = ok ? "none" : "block";
 
   renderFilterChips();
   renderRecipes();
-  renderMonthSelect();
-  renderMonth(currentMonthKey);
+  renderMenu();
   renderKidsMonthSelect();
   renderKidsMenu(currentMonthKey);
   renderShoppingMonthSelect();
@@ -2382,9 +3086,11 @@ async function initApp() {
   renderShoppingTab();
   renderFrozen();
   renderSeason();
+  renderShared();
 
   const loadingOverlay = document.getElementById("appLoadingOverlay");
   if (loadingOverlay) loadingOverlay.remove();
+  return ok;
 }
 initApp();
 </script>

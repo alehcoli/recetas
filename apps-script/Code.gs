@@ -16,7 +16,7 @@
  * 4. En el desplegable de funciones (arriba), elige "verificarConfiguracion"
  *    y pulsa ▶ Ejecutar. Esto crea automáticamente las pestañas nuevas que
  *    falten (MenuDias, Congelados, CompraTiendas, CompraManual,
- *    CompraOculta) — no hace falta que las crees ni las importes a mano.
+ *    CompraOculta, Agenda, Pendientes) — no hace falta que las crees ni las importes a mano.
  *    Mira el resultado en el registro de ejecución (icono de reloj).
  * 5. MUY IMPORTANTE — esto es distinto de la vez anterior: como ya tenías
  *    un despliegue hecho, guardar el código NO actualiza la URL que ya
@@ -90,6 +90,24 @@ const SHEETS = {
     arrayFields: [],
     boolFields: [],
   },
+  // "textOnly": toda la pestaña en formato texto, para que Sheets no convierta
+  // por su cuenta "2026-12-23" o "10:30" en una fecha.
+  notes: {
+    name: "Agenda",
+    headers: ["id", "date", "time", "text"],
+    arrayFields: [],
+    boolFields: [],
+    dateFields: ["date"],
+    textOnly: true,
+  },
+  tasks: {
+    name: "Pendientes",
+    headers: ["id", "text", "done", "owner", "dueDate", "category"],
+    arrayFields: [],
+    boolFields: ["done"],
+    dateFields: ["dueDate"],
+    textOnly: true,
+  },
 };
 
 /**
@@ -106,7 +124,51 @@ function verificarConfiguracion() {
     report.push("- " + cfg.name + ": " + (lastRow > 1 ? (lastRow - 1) + " fila(s) de datos" : "vacía / recién creada"));
   });
   Logger.log("Comprobación completa:\n" + report.join("\n"));
+  const hasKey = (PropertiesService.getScriptProperties().getProperty("APP_KEY") || "").trim();
+  Logger.log(hasKey ? "🔒 Clave de la app: configurada." : "⚠️ Falta la clave de la app: Configuración del proyecto → Propiedades del script → añade APP_KEY. Sin ella la app no deja entrar a nadie.");
   Logger.log("✅ Todas las hojas están listas. Ya puedes crear una nueva versión del despliegue si has cambiado el código.");
+}
+
+/**
+ * Ejecútala UNA vez a mano desde el editor (desplegable de funciones → ▶
+ * Ejecutar). Hasta que se corrigió keyToString_, cada guardado de un día
+ * añadía una fila nueva en MenuDias en vez de actualizar la existente.
+ * Esto deja una sola fila por día —la última, que es la que la app ya está
+ * mostrando, así que en la app no cambia nada— y guarda antes una copia de
+ * la pestaña por si acaso.
+ */
+function limpiarDuplicadosMenuDias() {
+  const cfg = SHEETS.days;
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = getOrCreateSheet_("days");
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) { Logger.log("MenuDias está vacía, no hay nada que limpiar."); return; }
+  const headers = values[0];
+  const mkIdx = headers.indexOf("monthKey"), dIdx = headers.indexOf("day");
+
+  const lastByKey = {};
+  let dataRows = 0;
+  for (let i = 1; i < values.length; i++) {
+    const row = values[i];
+    if (!row.some(c => c !== "" && c !== null)) continue;
+    dataRows++;
+    row[mkIdx] = keyToString_(row[mkIdx]);
+    lastByKey[row[mkIdx] + "|" + Number(row[dIdx])] = row;
+  }
+  const kept = Object.keys(lastByKey).map(k => lastByKey[k]).sort((a, b) =>
+    a[mkIdx] < b[mkIdx] ? -1 : a[mkIdx] > b[mkIdx] ? 1 : Number(a[dIdx]) - Number(b[dIdx]));
+
+  if (kept.length === dataRows) { Logger.log("No hay filas repetidas en MenuDias (" + dataRows + " filas)."); return; }
+
+  const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm");
+  sheet.copyTo(ss).setName(cfg.name + " (copia " + stamp + ")");
+
+  sheet.getRange(2, 1, values.length - 1, headers.length).clearContent();
+  // Como texto, para que Sheets no vuelva a convertir "2026-10" en fecha.
+  sheet.getRange(2, mkIdx + 1, sheet.getMaxRows() - 1, 1).setNumberFormat("@");
+  sheet.getRange(2, 1, kept.length, headers.length).setValues(kept);
+
+  Logger.log("✅ MenuDias: " + dataRows + " filas → " + kept.length + " (una por día). Copia de seguridad en la pestaña \"" + cfg.name + " (copia " + stamp + ")\".");
 }
 
 function getOrCreateSheet_(key) {
@@ -115,6 +177,7 @@ function getOrCreateSheet_(key) {
   let sheet = ss.getSheetByName(cfg.name);
   if (!sheet) {
     sheet = ss.insertSheet(cfg.name);
+    if (cfg.textOnly) sheet.getRange(1, 1, sheet.getMaxRows(), cfg.headers.length).setNumberFormat("@");
     sheet.appendRow(cfg.headers);
     sheet.setFrozenRows(1);
     return sheet;
@@ -136,11 +199,23 @@ function getOrCreateSheet_(key) {
   return sheet;
 }
 
+// Sheets convierte por su cuenta un texto como "2026-10" en una fecha al
+// guardarlo, así que una celda de monthKey puede volver como Date. Se pasa
+// siempre a "YYYY-MM" antes de comparar o devolver claves.
+function keyToString_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), "yyyy-MM");
+  return String(v);
+}
+
 function rowToObj_(cfg, headers, row) {
   const obj = {};
   headers.forEach((h, i) => {
     let v = row[i];
-    if (cfg.arrayFields.indexOf(h) !== -1) {
+    if (h === "monthKey") {
+      v = keyToString_(v);
+    } else if (v instanceof Date && (cfg.dateFields || []).indexOf(h) !== -1) {
+      v = Utilities.formatDate(v, SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), "yyyy-MM-dd");
+    } else if (cfg.arrayFields.indexOf(h) !== -1) {
       try { v = v ? JSON.parse(v) : null; } catch (e) { v = null; }
       if (!v || !v.length) {
         const def = (cfg.arrayFieldsDefault || {})[h];
@@ -185,10 +260,12 @@ function jsonOut_(obj) {
 function findRowIndexByKey_(sheet, headers, keyCols, keyVals) {
   const values = sheet.getDataRange().getValues();
   const idxs = keyCols.map(k => headers.indexOf(k));
-  for (let i = 1; i < values.length; i++) {
+  // De abajo arriba: si hay filas repetidas para la misma clave, la app usa
+  // la última, así que es esa la que hay que actualizar.
+  for (let i = values.length - 1; i >= 1; i--) {
     let match = true;
     for (let j = 0; j < idxs.length; j++) {
-      if (String(values[i][idxs[j]]) !== String(keyVals[j])) { match = false; break; }
+      if (keyToString_(values[i][idxs[j]]) !== String(keyVals[j])) { match = false; break; }
     }
     if (match) return i; // índice 0-based dentro de "values" (fila real = i+1)
   }
@@ -203,7 +280,13 @@ function upsertRow_(key, keyCols, obj) {
   const idx = findRowIndexByKey_(sheet, headers, keyCols, keyVals);
   const rowArr = objToRow_(cfg, obj);
   if (idx > -1) {
-    sheet.getRange(idx + 1, 1, 1, headers.length).setValues([rowArr]);
+    const range = sheet.getRange(idx + 1, 1, 1, headers.length);
+    if (cfg.textOnly) range.setNumberFormat("@");
+    range.setValues([rowArr]);
+  } else if (cfg.textOnly) {
+    const last = sheet.getLastRow();
+    if (last >= sheet.getMaxRows()) sheet.insertRowAfter(last);
+    sheet.getRange(last + 1, 1, 1, headers.length).setNumberFormat("@").setValues([rowArr]);
   } else {
     sheet.appendRow(rowArr);
   }
@@ -216,15 +299,36 @@ function deleteRowByKey_(key, keyCols, keyVals) {
   if (idx > -1) sheet.deleteRow(idx + 1);
 }
 
-/** GET → devuelve todo el estado del recetario en una sola respuesta. */
-function doGet(e) {
+/**
+ * Clave compartida de la app. Vive en Propiedades del script (APP_KEY), nunca
+ * en el código: el repo es público. Devuelve null si la clave es correcta, o
+ * la respuesta de rechazo si no. Sin APP_KEY no se deja pasar a nadie.
+ */
+function rejectWithoutKey_(given) {
+  const key = (PropertiesService.getScriptProperties().getProperty("APP_KEY") || "").trim();
+  if (!key) return jsonOut_({ ok: false, code: "nokey", error: "Falta crear la clave APP_KEY en las propiedades del script." });
+  if (String(given || "").trim() === key) return null;
+  Utilities.sleep(1000); // frena los intentos de adivinarla
+  return jsonOut_({ ok: false, code: "auth", error: "Clave incorrecta." });
+}
+
+/** GET no devuelve datos: la clave viaja en el cuerpo de un POST, no en la URL. */
+function doGet() {
+  return jsonOut_({ ok: false, code: "auth", error: "Hace falta la clave. Si ves esto en la app, recarga la página." });
+}
+
+/** Todo el estado del recetario en una sola respuesta. */
+function readEverything_() {
   return jsonOut_({
+    ok: true,
     recipes: readAll_("recipes"),
     days: readAll_("days"),
     frozen: readAll_("frozen"),
     shopStores: readAll_("shopStores"),
     shopManual: readAll_("shopManual"),
     shopHidden: readAll_("shopHidden"),
+    notes: readAll_("notes"),
+    tasks: readAll_("tasks"),
   });
 }
 
@@ -240,15 +344,20 @@ function doPost(e) {
   } catch (err) {
     return jsonOut_({ ok: false, error: "JSON inválido: " + err });
   }
+  const rejection = rejectWithoutKey_(payload.key);
+  if (rejection) return rejection;
   const resource = payload.resource || "recipe";
   try {
     switch (resource) {
+      case "all": return readEverything_();
       case "recipe": return handleRecipe_(payload);
       case "day": return handleDay_(payload);
       case "frozen": return handleFrozen_(payload);
       case "shopStore": return handleShopStore_(payload);
       case "shopManual": return handleShopManual_(payload);
       case "shopHidden": return handleShopHidden_(payload);
+      case "note": return handleSharedItem_("notes", payload);
+      case "task": return handleSharedItem_("tasks", payload);
       case "migrate": return handleMigrate_(payload);
       case "importUrl": return handleImportUrl_(payload);
       case "importMenuImage": return handleImportMenuImage_(payload);
@@ -288,7 +397,7 @@ function handleDay_(payload) {
     const mkIdx = headers.indexOf("monthKey"), dIdx = headers.indexOf("day");
     const existing = {};
     for (let i = 1; i < values.length; i++) {
-      existing[values[i][mkIdx] + "|" + values[i][dIdx]] = i + 1;
+      existing[keyToString_(values[i][mkIdx]) + "|" + values[i][dIdx]] = i + 1;
     }
     const toAppend = [];
     (payload.days || []).forEach(day => {
@@ -312,7 +421,7 @@ function handleDay_(payload) {
       const headers = values[0];
       const mkIdx = headers.indexOf("monthKey");
       for (let i = values.length - 1; i >= 1; i--) {
-        if (String(values[i][mkIdx]) === String(payload.monthKey)) sheet.deleteRow(i + 1);
+        if (keyToString_(values[i][mkIdx]) === String(payload.monthKey)) sheet.deleteRow(i + 1);
       }
     }
     return jsonOut_({ ok: true });
@@ -374,6 +483,30 @@ function handleShopHidden_(payload) {
     return jsonOut_({ ok: true });
   }
   return jsonOut_({ ok: false, error: "Acción desconocida: " + action });
+}
+
+/** Notas de la agenda y pendientes: crear/editar ("set") o borrar ("delete") por id. */
+function handleSharedItem_(key, payload) {
+  // Con cerrojo: si los dos guardáis a la vez, que una fila no pise a la otra.
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    if (payload.action === "set") {
+      const item = payload.item;
+      if (!item.id) item.id = Utilities.getUuid();
+      upsertRow_(key, ["id"], item);
+      SpreadsheetApp.flush();
+      return jsonOut_({ ok: true, id: item.id });
+    }
+    if (payload.action === "delete") {
+      deleteRowByKey_(key, ["id"], [payload.id]);
+      SpreadsheetApp.flush();
+      return jsonOut_({ ok: true });
+    }
+    return jsonOut_({ ok: false, error: "Acción desconocida: " + payload.action });
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /**
@@ -595,7 +728,7 @@ function handleImportMenuImage_(payload) {
   const mkIdx = headers.indexOf("monthKey"), dIdx = headers.indexOf("day");
   const existingRows = {};
   for (let i = 1; i < values.length; i++) {
-    if (String(values[i][mkIdx]) === String(monthKey)) {
+    if (keyToString_(values[i][mkIdx]) === String(monthKey)) {
       existingRows[Number(values[i][dIdx])] = rowToObj_(cfg, headers, values[i]);
     }
   }
