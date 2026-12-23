@@ -4,14 +4,16 @@ Este repo es el dashboard familiar de recetario/menú descrito en `README.md`.
 Además de esas instrucciones técnicas, ten en cuenta lo siguiente al ayudar
 a planificar el menú.
 
-## Pauta nutricional de referencia (Gabriela)
+## Pauta nutricional de referencia
 
-Gabriela (amiga de la familia) sigue una pauta antiinflamatoria pautada por
-una nutricionista (María Real Capell). No es la dieta por defecto de la
+Este repo es público: no escribas aquí nombres ni datos personales de nadie.
+
+La familia tiene como referencia una pauta antiinflamatoria hecha por una
+nutricionista. No es la dieta por defecto de la
 familia ni de los niños — el menú escolar y el menú familiar normal siguen
 como siempre — pero **cuando se pida ayuda para planificar comidas o cenas
-siguiendo esta pauta** (para Gabriela, o como inspiración de "comida sana"
-para los adultos), aplica estas reglas:
+siguiendo esta pauta** (o como inspiración de "comida sana" para los
+adultos), aplica estas reglas:
 
 ### Regla del plato
 - ½ del plato: verduras (crudas, cocidas, salteadas, asadas o en crema;

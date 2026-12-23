@@ -124,6 +124,8 @@ function verificarConfiguracion() {
     report.push("- " + cfg.name + ": " + (lastRow > 1 ? (lastRow - 1) + " fila(s) de datos" : "vacía / recién creada"));
   });
   Logger.log("Comprobación completa:\n" + report.join("\n"));
+  const hasKey = (PropertiesService.getScriptProperties().getProperty("APP_KEY") || "").trim();
+  Logger.log(hasKey ? "🔒 Clave de la app: configurada." : "⚠️ Falta la clave de la app: Configuración del proyecto → Propiedades del script → añade APP_KEY. Sin ella la app no deja entrar a nadie.");
   Logger.log("✅ Todas las hojas están listas. Ya puedes crear una nueva versión del despliegue si has cambiado el código.");
 }
 
@@ -297,9 +299,28 @@ function deleteRowByKey_(key, keyCols, keyVals) {
   if (idx > -1) sheet.deleteRow(idx + 1);
 }
 
-/** GET → devuelve todo el estado del recetario en una sola respuesta. */
-function doGet(e) {
+/**
+ * Clave compartida de la app. Vive en Propiedades del script (APP_KEY), nunca
+ * en el código: el repo es público. Devuelve null si la clave es correcta, o
+ * la respuesta de rechazo si no. Sin APP_KEY no se deja pasar a nadie.
+ */
+function rejectWithoutKey_(given) {
+  const key = (PropertiesService.getScriptProperties().getProperty("APP_KEY") || "").trim();
+  if (!key) return jsonOut_({ ok: false, code: "nokey", error: "Falta crear la clave APP_KEY en las propiedades del script." });
+  if (String(given || "").trim() === key) return null;
+  Utilities.sleep(1000); // frena los intentos de adivinarla
+  return jsonOut_({ ok: false, code: "auth", error: "Clave incorrecta." });
+}
+
+/** GET no devuelve datos: la clave viaja en el cuerpo de un POST, no en la URL. */
+function doGet() {
+  return jsonOut_({ ok: false, code: "auth", error: "Hace falta la clave. Si ves esto en la app, recarga la página." });
+}
+
+/** Todo el estado del recetario en una sola respuesta. */
+function readEverything_() {
   return jsonOut_({
+    ok: true,
     recipes: readAll_("recipes"),
     days: readAll_("days"),
     frozen: readAll_("frozen"),
@@ -323,9 +344,12 @@ function doPost(e) {
   } catch (err) {
     return jsonOut_({ ok: false, error: "JSON inválido: " + err });
   }
+  const rejection = rejectWithoutKey_(payload.key);
+  if (rejection) return rejection;
   const resource = payload.resource || "recipe";
   try {
     switch (resource) {
+      case "all": return readEverything_();
       case "recipe": return handleRecipe_(payload);
       case "day": return handleDay_(payload);
       case "frozen": return handleFrozen_(payload);

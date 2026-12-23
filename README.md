@@ -17,8 +17,9 @@ index.html  ──fetch/POST──>  Google Apps Script (Web App)  ──lee/esc
   automáticamente vía GitHub Pages en cada `git push` a `main`:
   `https://alehcoli.github.io/recetas/`.
 - **`apps-script/Code.gs`** — backend. Vive dentro de la Google Sheet
-  (Extensiones → Apps Script) como Web App. Protocolo: `GET` devuelve todo
-  el estado; `POST` recibe `{resource, action, ...}` para cada cambio
+  (Extensiones → Apps Script) como Web App. Protocolo: todo
+  va por `POST` con `{key, resource, action, ...}`; `resource: "all"`
+  devuelve todo el estado y el resto son cambios
   (`recipe`, `day`, `frozen`, `shopStore`, `shopManual`, `shopHidden`,
   `note`, `task`, `importUrl`).
   - `importUrl`: botón "Importar" del modal de añadir receta. Descarga la
@@ -92,10 +93,12 @@ index.html  ──fetch/POST──>  Google Apps Script (Web App)  ──lee/esc
   con lo vencido o que vence hoy.
 - La agenda y los pendientes se vuelven a leer de la Sheet al abrir su pestaña
   y al volver a la app; el resto de datos, solo al cargar la página.
-- **Privacidad**: la app no pide clave. Quien tenga el enlace, o vea la URL de
-  la Sheet en este repo (que es público), puede leer y cambiar todo, también la
-  agenda y los pendientes. Mejor no apuntar ahí contraseñas ni datos
-  delicados.
+- **Clave compartida**: la app pide una clave la primera vez en cada
+  dispositivo y la recuerda. Se guarda en las propiedades del script
+  (`APP_KEY`), nunca en este repo, que es público. `Code.gs` rechaza cualquier
+  lectura o escritura sin ella; si `APP_KEY` no existe, no deja entrar a nadie.
+  Para cambiarla basta con editar la propiedad: la app la volverá a pedir en
+  todos los dispositivos. Es una sola clave para todos, no hay usuarios.
 - **Pestañas de la Sheet**: `Recetas`, `MenuDias`, `Congelados`,
   `CompraTiendas`, `CompraManual`, `CompraOculta`, `Agenda`, `Pendientes`. Se pueden editar también
   a mano directamente en la hoja — la app las vuelve a leer en cada recarga.
@@ -127,6 +130,12 @@ elige `limpiarDuplicadosMenuDias` en el desplegable de funciones y pulsa
 ▶ Ejecutar. Deja una sola fila por día —la última, que es la que la app ya
 muestra— y antes guarda una copia de la pestaña. Si se ejecuta otra vez, no
 hace nada.
+
+**Solo la primera vez**, la clave de la app: icono de engranaje ⚙️
+"Configuración del proyecto" → "Propiedades del script" → "Añadir propiedad
+de script" → `APP_KEY`, con una clave larga (por ejemplo, cuatro palabras
+sueltas). En "Gestionar implementaciones", archiva cualquier otra
+implementación activa: seguiría respondiendo con el código antiguo, sin clave.
 
 **Solo la primera vez**, para que funcione "✨ Extraer menú con IA":
 
