@@ -568,18 +568,16 @@
     <div class="season-grid" id="seasonGrid"></div>
   </section>
 
-  <footer class="note no-print">Recetas, menú, lista de la compra, congelados, agenda y pendientes se guardan en vuestra Google Sheet compartida — podéis editarlos también directamente ahí, y los cambios de cualquiera de los dos se ven en ambos dispositivos.<br><button type="button" id="forgetKeyBtn">Olvidar la clave en este dispositivo</button></footer>
+  <footer class="note no-print">Recetas, menú, lista de la compra, congelados, agenda y pendientes se guardan en vuestra Google Sheet compartida — podéis editarlos también directamente ahí, y los cambios de cualquiera de los dos se ven en ambos dispositivos.<br><button type="button" id="forgetKeyBtn" hidden>Olvidar la clave en este dispositivo</button></footer>
 </div>
 
 <div class="lock-screen" id="lockScreen" hidden>
   <form class="lock-box" id="lockForm">
     <h2>🌿 Recetario &amp; Menú Familiar</h2>
-    <p id="lockText">Escribe la clave de la familia. Solo hay que ponerla una vez en cada dispositivo.</p>
-    <div id="lockFields">
-      <label for="lockKey" style="display:block; font-size:12.5px; font-weight:700; color:var(--text-soft); margin-bottom:5px;">Clave</label>
-      <input type="password" id="lockKey" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
-      <label class="show-key"><input type="checkbox" id="lockShow"> Mostrar la clave</label>
-    </div>
+    <p>Escribe la clave de la familia. Solo hay que ponerla una vez en cada dispositivo.</p>
+    <label for="lockKey" style="display:block; font-size:12.5px; font-weight:700; color:var(--text-soft); margin-bottom:5px;">Clave</label>
+    <input type="password" id="lockKey" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
+    <label class="show-key"><input type="checkbox" id="lockShow"> Mostrar la clave</label>
     <div class="lock-error" id="lockError" role="alert" hidden></div>
     <button class="btn" id="lockSubmit">Entrar</button>
   </form>
@@ -1139,7 +1137,7 @@ function defaultKidsMonth() {
 async function fetchAllData() {
   let data = await callSheetApi({ resource: "all" });
   if (!data) throw new Error("sin respuesta del servidor");
-  if (data.code) { lockApp(data.code); return null; }
+  if (data.code) { lockApp(); return null; }
   if (!Array.isArray(data.recipes)) {
     // El Code.gs publicado aún es el anterior a la clave: solo sabe leer con GET.
     const res = await fetch(SHEET_API_URL);
@@ -1189,7 +1187,7 @@ async function callSheetApi(payload) {
 /** Para cambios (crear/editar/borrar): además avisa con un alert() si falla. */
 async function postToSheet(payload) {
   const data = await callSheetApi(payload);
-  if (data && data.code) { lockApp(data.code); return null; }
+  if (data && data.code) { lockApp(); return null; }
   if (!data || data.ok !== true) {
     const msg = (data && data.error) || "sin respuesta del servidor";
     console.error("Error guardando en la Google Sheet:", msg);
@@ -3038,27 +3036,22 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
    Sheet), así que la app entera espera a que lleguen los datos antes
    de pintarse.
 --------------------------------------------------------------- */
-/** Tapa la app y pide la clave ("auth"), o avisa de que aún no se ha creado en Apps Script ("nokey"). */
-function lockApp(code) {
+/** Tapa la app y pide la clave: Apps Script tiene una (APP_KEY) y la de este dispositivo no vale. */
+function lockApp() {
   const triedKey = appKey;
   appKey = "";
   // Sin clave válida no se deja tampoco la copia guardada en este dispositivo.
   try { localStorage.removeItem(LS_APP_KEY); localStorage.removeItem(LS_APP_CACHE); } catch (e) { /* nada guardado */ }
-  const missing = code === "nokey";
-  document.getElementById("lockText").textContent = missing
-    ? "Falta crear la clave de la app. En Apps Script: Configuración del proyecto → Propiedades del script → añade APP_KEY con la clave que queráis."
-    : "Escribe la clave de la familia. Solo hay que ponerla una vez en cada dispositivo.";
-  document.getElementById("lockFields").hidden = missing;
-  document.getElementById("lockSubmit").textContent = missing ? "Ya está, reintentar" : "Entrar";
+  document.getElementById("lockSubmit").textContent = "Entrar";
   const error = document.getElementById("lockError");
-  error.hidden = missing || !triedKey;
+  error.hidden = !triedKey;
   error.textContent = "Esa clave no es correcta.";
   document.querySelector(".app").inert = true;
   document.querySelectorAll(".modal-backdrop.show").forEach(m => m.classList.remove("show"));
   document.getElementById("lockScreen").hidden = false;
   const overlay = document.getElementById("appLoadingOverlay");
   if (overlay) overlay.remove();
-  if (!missing) document.getElementById("lockKey").select();
+  document.getElementById("lockKey").select();
 }
 document.getElementById("lockShow").onchange = (e) => {
   document.getElementById("lockKey").type = e.target.checked ? "text" : "password";
@@ -3066,15 +3059,14 @@ document.getElementById("lockShow").onchange = (e) => {
 document.getElementById("lockForm").onsubmit = async (e) => {
   e.preventDefault();
   const typed = document.getElementById("lockKey").value.trim();
-  const asksKey = !document.getElementById("lockFields").hidden;
-  if (asksKey && !typed) { document.getElementById("lockKey").focus(); return; }
+  if (!typed) { document.getElementById("lockKey").focus(); return; }
   const btn = document.getElementById("lockSubmit"), error = document.getElementById("lockError");
   appKey = typed;
   btn.disabled = true; btn.textContent = "Comprobando…"; error.hidden = true;
   const ok = await initApp();
   btn.disabled = false;
   if (ok === null) return; // lockApp() ya ha dejado puesto el mensaje
-  btn.textContent = asksKey ? "Entrar" : "Ya está, reintentar";
+  btn.textContent = "Entrar";
   if (!ok) { // sin conexión: no se sabe si la clave vale, así que no se guarda
     appKey = "";
     error.textContent = "No se ha podido conectar para comprobar la clave. Inténtalo de nuevo.";
@@ -3088,15 +3080,15 @@ document.getElementById("lockForm").onsubmit = async (e) => {
 };
 document.getElementById("forgetKeyBtn").onclick = () => {
   if (!confirm("La app volverá a pedir la clave en este dispositivo. ¿Continuar?")) return;
-  appKey = "";
-  document.getElementById("lockKey").value = "";
-  lockApp("auth");
+  try { localStorage.removeItem(LS_APP_KEY); localStorage.removeItem(LS_APP_CACHE); } catch (e) { /* nada guardado */ }
+  location.reload();
 };
 
 async function initApp() {
   const banner = document.getElementById("recipesOfflineBanner");
   const ok = await loadAppData();
   if (ok === null) return null;
+  document.getElementById("forgetKeyBtn").hidden = !appKey;
   if (banner) banner.style.display = ok ? "none" : "block";
 
   renderFilterChips();

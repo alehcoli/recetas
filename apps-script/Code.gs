@@ -125,7 +125,7 @@ function verificarConfiguracion() {
   });
   Logger.log("Comprobación completa:\n" + report.join("\n"));
   const hasKey = (PropertiesService.getScriptProperties().getProperty("APP_KEY") || "").trim();
-  Logger.log(hasKey ? "🔒 Clave de la app: configurada." : "⚠️ Falta la clave de la app: Configuración del proyecto → Propiedades del script → añade APP_KEY. Sin ella la app no deja entrar a nadie.");
+  Logger.log(hasKey ? "🔒 Clave de la app: configurada." : "🔓 La app está sin clave: cualquiera con la dirección puede leer y cambiar los datos. Para activarla: Configuración del proyecto → Propiedades del script → añade APP_KEY.");
   Logger.log("✅ Todas las hojas están listas. Ya puedes crear una nueva versión del despliegue si has cambiado el código.");
 }
 
@@ -300,21 +300,21 @@ function deleteRowByKey_(key, keyCols, keyVals) {
 }
 
 /**
- * Clave compartida de la app. Vive en Propiedades del script (APP_KEY), nunca
- * en el código: el repo es público. Devuelve null si la clave es correcta, o
- * la respuesta de rechazo si no. Sin APP_KEY no se deja pasar a nadie.
+ * Clave compartida de la app, opcional. Vive en Propiedades del script
+ * (APP_KEY), nunca en el código: el repo es público. Si no existe, la app está
+ * abierta a cualquiera que tenga la dirección. Devuelve null si se puede
+ * pasar, o la respuesta de rechazo si no.
  */
 function rejectWithoutKey_(given) {
   const key = (PropertiesService.getScriptProperties().getProperty("APP_KEY") || "").trim();
-  if (!key) return jsonOut_({ ok: false, code: "nokey", error: "Falta crear la clave APP_KEY en las propiedades del script." });
-  if (String(given || "").trim() === key) return null;
+  if (!key || String(given || "").trim() === key) return null;
   Utilities.sleep(1000); // frena los intentos de adivinarla
   return jsonOut_({ ok: false, code: "auth", error: "Clave incorrecta." });
 }
 
-/** GET no devuelve datos: la clave viaja en el cuerpo de un POST, no en la URL. */
+/** Con clave, GET no devuelve datos: la clave viaja en el cuerpo de un POST, no en la URL. */
 function doGet() {
-  return jsonOut_({ ok: false, code: "auth", error: "Hace falta la clave. Si ves esto en la app, recarga la página." });
+  return rejectWithoutKey_("") || readEverything_();
 }
 
 /** Todo el estado del recetario en una sola respuesta. */

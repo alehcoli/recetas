@@ -96,10 +96,12 @@ index.html  ──fetch/POST──>  Google Apps Script (Web App)  ──lee/esc
   con lo vencido o que vence hoy.
 - La agenda y los pendientes se vuelven a leer de la Sheet al abrir su pestaña
   y al volver a la app; el resto de datos, solo al cargar la página.
-- **Clave compartida**: la app pide una clave la primera vez en cada
-  dispositivo y la recuerda. Se guarda en las propiedades del script
+- **Clave compartida (opcional, ahora sin activar)**: mientras no exista la
+  propiedad `APP_KEY` en el script, la app no pide nada y cualquiera con la
+  dirección puede leer y cambiar los datos. Al crearla, la app pide la clave la
+  primera vez en cada dispositivo y la recuerda. Se guarda en las propiedades del script
   (`APP_KEY`), nunca en este repo, que es público. `Code.gs` rechaza cualquier
-  lectura o escritura sin ella; si `APP_KEY` no existe, no deja entrar a nadie.
+  lectura o escritura sin ella.
   Para cambiarla basta con editar la propiedad: la app la volverá a pedir en
   todos los dispositivos. Es una sola clave para todos, no hay usuarios.
 - **Pestañas de la Sheet**: `Recetas`, `MenuDias`, `Congelados`,
@@ -134,7 +136,7 @@ elige `limpiarDuplicadosMenuDias` en el desplegable de funciones y pulsa
 muestra— y antes guarda una copia de la pestaña. Si se ejecuta otra vez, no
 hace nada.
 
-**Solo la primera vez**, la clave de la app: icono de engranaje ⚙️
+**Cuando queráis activar la clave de la app**: icono de engranaje ⚙️
 "Configuración del proyecto" → "Propiedades del script" → "Añadir propiedad
 de script" → `APP_KEY`, con una clave larga (por ejemplo, cuatro palabras
 sueltas). En "Gestionar implementaciones", archiva cualquier otra
