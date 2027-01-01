@@ -21,7 +21,7 @@ index.html  ──fetch/POST──>  Google Apps Script (Web App)  ──lee/esc
   va por `POST` con `{key, resource, action, ...}`; `resource: "all"`
   devuelve todo el estado y el resto son cambios
   (`recipe`, `day`, `frozen`, `shopStore`, `shopManual`, `shopHidden`,
-  `note`, `task`, `importUrl`).
+  `note`, `task`, `photo`, `importUrl`).
   - `importUrl`: botón "Importar" del modal de añadir receta. Descarga la
     URL en el propio servidor (sin líos de CORS) y busca datos
     schema.org/Recipe (`<script type="application/ld+json">`). Si la página
@@ -41,9 +41,9 @@ index.html  ──fetch/POST──>  Google Apps Script (Web App)  ──lee/esc
     variable `GEMINI_API_KEY` en las propiedades del script (ver más abajo)
     — gratis, sin coste real para este uso. Opcionalmente se puede fijar
     `GEMINI_MODEL` (por defecto `gemini-3.6-flash`).
-- Cada receta del **Recetario** tiene un botón 🎲 en la esquina de su
-  tarjeta para incluirla o excluirla del menú aleatorio, sin entrar a
-  editarla. Si la excluyes, toda la tarjeta se pone en blanco y negro y esa
+- Cada receta del **Recetario** tiene un ojo en la esquina de su
+  tarjeta para incluirla o excluirla del menú aleatorio (ojo tachado), sin
+  entrar a editarla. Si la excluyes, toda la tarjeta se pone en blanco y negro y esa
   receta deja de proponerse al pulsar "Generar menú aleatorio" en Menú
   mensual — pero sigue apareciendo en el recetario y puedes seguir
   escribiéndola a mano en cualquier día. Las recetas que no tengan este
@@ -63,6 +63,10 @@ index.html  ──fetch/POST──>  Google Apps Script (Web App)  ──lee/esc
     hay dos, el postre pasa a ser "Yogur natural de cabra".
   - **Nunca zumos** (recetas cuyo nombre es un zumo) **ni pescados con mucho
     mercurio** (pez espada/emperador, panga, atún rojo, tiburón, lucio).
+- Cada receta puede llevar una **foto**, que se elige al añadirla o editarla.
+  La app la reduce y la guarda en la pestaña `Fotos` de la Sheet, no en este
+  repo, que es público. Se descargan solo al verse en pantalla y quedan
+  guardadas en el dispositivo.
 - Cada receta tiene también un campo **Público** (niños / adultos / ambos),
   editable desde el mismo modal de añadir/editar receta. Las recetas sin
   este campo (las que ya tenías) se consideran válidas para ambos.
@@ -96,14 +100,16 @@ index.html  ──fetch/POST──>  Google Apps Script (Web App)  ──lee/esc
   con lo vencido o que vence hoy.
 - La agenda y los pendientes se vuelven a leer de la Sheet al abrir su pestaña
   y al volver a la app; el resto de datos, solo al cargar la página.
-- **Clave compartida**: la app pide una clave la primera vez en cada
-  dispositivo y la recuerda. Se guarda en las propiedades del script
+- **Clave compartida (opcional, ahora sin activar)**: mientras no exista la
+  propiedad `APP_KEY` en el script, la app no pide nada y cualquiera con la
+  dirección puede leer y cambiar los datos. Al crearla, la app pide la clave la
+  primera vez en cada dispositivo y la recuerda. Se guarda en las propiedades del script
   (`APP_KEY`), nunca en este repo, que es público. `Code.gs` rechaza cualquier
-  lectura o escritura sin ella; si `APP_KEY` no existe, no deja entrar a nadie.
+  lectura o escritura sin ella.
   Para cambiarla basta con editar la propiedad: la app la volverá a pedir en
   todos los dispositivos. Es una sola clave para todos, no hay usuarios.
 - **Pestañas de la Sheet**: `Recetas`, `MenuDias`, `Congelados`,
-  `CompraTiendas`, `CompraManual`, `CompraOculta`, `Agenda`, `Pendientes`. Se pueden editar también
+  `CompraTiendas`, `CompraManual`, `CompraOculta`, `Agenda`, `Pendientes`, `Fotos`. Se pueden editar también
   a mano directamente en la hoja — la app las vuelve a leer en cada recarga.
 - Si en algún momento no hay conexión con la Sheet, la app muestra la
   última copia guardada en `localStorage` del navegador (con un aviso) y no
@@ -134,7 +140,7 @@ elige `limpiarDuplicadosMenuDias` en el desplegable de funciones y pulsa
 muestra— y antes guarda una copia de la pestaña. Si se ejecuta otra vez, no
 hace nada.
 
-**Solo la primera vez**, la clave de la app: icono de engranaje ⚙️
+**Cuando queráis activar la clave de la app**: icono de engranaje ⚙️
 "Configuración del proyecto" → "Propiedades del script" → "Añadir propiedad
 de script" → `APP_KEY`, con una clave larga (por ejemplo, cuatro palabras
 sueltas). En "Gestionar implementaciones", archiva cualquier otra
