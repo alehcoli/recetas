@@ -16,7 +16,7 @@
  * 4. En el desplegable de funciones (arriba), elige "verificarConfiguracion"
  *    y pulsa ▶ Ejecutar. Esto crea automáticamente las pestañas nuevas que
  *    falten (MenuDias, Congelados, CompraTiendas, CompraManual,
- *    CompraOculta, Agenda, Pendientes) — no hace falta que las crees ni las importes a mano.
+ *    CompraOculta, Agenda, Pendientes, Fotos) — no hace falta que las crees ni las importes a mano.
  *    Mira el resultado en el registro de ejecución (icono de reloj).
  * 5. MUY IMPORTANTE — esto es distinto de la vez anterior: como ya tenías
  *    un despliegue hecho, guardar el código NO actualiza la URL que ya
@@ -108,7 +108,18 @@ const SHEETS = {
     dateFields: ["dueDate"],
     textOnly: true,
   },
+  // Cada foto va como texto (data URL) partida en varias celdas: una celda
+  // admite 50.000 caracteres como mucho. Se leen aparte, nunca con readAll_.
+  photos: {
+    name: "Fotos",
+    headers: ["recipeId", "stamp", "p1", "p2", "p3", "p4"],
+    arrayFields: [],
+    boolFields: [],
+    textOnly: true,
+  },
 };
+const PHOTO_PART_LENGTH = 45000;
+const PHOTO_PARTS = 4;
 
 /**
  * Ejecuta esto después de pegar el código, para comprobar que todo está
@@ -329,6 +340,7 @@ function readEverything_() {
     shopHidden: readAll_("shopHidden"),
     notes: readAll_("notes"),
     tasks: readAll_("tasks"),
+    photos: photoStamps_(),
   });
 }
 
@@ -358,6 +370,7 @@ function doPost(e) {
       case "shopHidden": return handleShopHidden_(payload);
       case "note": return handleSharedItem_("notes", payload);
       case "task": return handleSharedItem_("tasks", payload);
+      case "photo": return handlePhoto_(payload);
       case "migrate": return handleMigrate_(payload);
       case "importUrl": return handleImportUrl_(payload);
       case "importMenuImage": return handleImportMenuImage_(payload);
@@ -378,6 +391,7 @@ function handleRecipe_(payload) {
   }
   if (action === "delete") {
     deleteRowByKey_("recipes", ["id"], [payload.id]);
+    handlePhoto_({ action: "delete", id: payload.id });
     return jsonOut_({ ok: true });
   }
   return jsonOut_({ ok: false, error: "Acción desconocida: " + action });
@@ -483,6 +497,60 @@ function handleShopHidden_(payload) {
     return jsonOut_({ ok: true });
   }
   return jsonOut_({ ok: false, error: "Acción desconocida: " + action });
+}
+
+/** Filas de la pestaña Fotos, sin leer las imágenes: [{id, stamp, row}]. */
+function photoRows_() {
+  const sheet = getOrCreateSheet_("photos");
+  const last = sheet.getLastRow();
+  if (last < 2) return [];
+  return sheet.getRange(2, 1, last - 1, 2).getValues()
+    .map((v, i) => ({ id: String(v[0]), stamp: String(v[1]), row: i + 2 }));
+}
+/** { idReceta: versión de su foto }, para que la app sepa cuáles hay y cuáles han cambiado. */
+function photoStamps_() {
+  const stamps = {};
+  photoRows_().forEach(p => { if (p.id) stamps[p.id] = p.stamp; });
+  return stamps;
+}
+/** Fotos de recetas: "get" (varios ids), "set" o "delete". */
+function handlePhoto_(payload) {
+  const sheet = getOrCreateSheet_("photos");
+  const width = SHEETS.photos.headers.length;
+  if (payload.action === "get") {
+    const wanted = (payload.ids || []).map(String);
+    const photos = {};
+    photoRows_().filter(p => wanted.indexOf(p.id) !== -1).forEach(p => {
+      photos[p.id] = sheet.getRange(p.row, 3, 1, PHOTO_PARTS).getValues()[0].join("");
+    });
+    return jsonOut_({ ok: true, photos: photos });
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const existing = photoRows_().filter(p => p.id === String(payload.id))[0];
+    if (payload.action === "delete") {
+      if (existing) sheet.deleteRow(existing.row);
+      SpreadsheetApp.flush();
+      return jsonOut_({ ok: true });
+    }
+    if (payload.action === "set") {
+      const data = String(payload.data || "");
+      if (!payload.id || !/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(data)) return jsonOut_({ ok: false, error: "La foto no es válida." });
+      if (data.length > PHOTO_PART_LENGTH * PHOTO_PARTS) return jsonOut_({ ok: false, error: "La foto pesa demasiado." });
+      const stamp = String(new Date().getTime());
+      const row = [String(payload.id), stamp];
+      for (let i = 0; i < PHOTO_PARTS; i++) row.push(data.substr(i * PHOTO_PART_LENGTH, PHOTO_PART_LENGTH));
+      const last = sheet.getLastRow();
+      if (!existing && last >= sheet.getMaxRows()) sheet.insertRowAfter(last);
+      sheet.getRange(existing ? existing.row : last + 1, 1, 1, width).setNumberFormat("@").setValues([row]);
+      SpreadsheetApp.flush();
+      return jsonOut_({ ok: true, stamp: stamp });
+    }
+    return jsonOut_({ ok: false, error: "Acción desconocida: " + payload.action });
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /** Notas de la agenda y pendientes: crear/editar ("set") o borrar ("delete") por id. */

@@ -115,11 +115,18 @@
   .recipe-card.menu-excluded > *:not(.menu-toggle) { filter: grayscale(1); opacity: .65; }
   .recipe-card { position: relative; }
   .recipe-card h3 { padding-right: 34px; }
+  .recipe-card .photo { margin: -14px -16px 4px; aspect-ratio: 4 / 3; border-radius: 11px 11px 0 0; overflow: hidden; background: #e6eee8; }
+  .recipe-card .photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .recipe-card .photo ~ h3 { padding-right: 0; }
+  .photo-field { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .photo-field img { width: 112px; height: 84px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
   .menu-toggle {
     position: absolute; top: 4px; right: 5px; width: 40px; height: 40px; padding: 8px;
     border: none; border-radius: 10px; background: none; color: #7b8880; cursor: pointer; transition: background .15s;
   }
   .menu-toggle:hover { background: rgba(75,143,92,0.15); }
+  .photo ~ .menu-toggle { top: 8px; right: 8px; background: rgba(255,255,255,.9); }
+  .photo ~ .menu-toggle:hover { background: #fff; }
   .menu-toggle svg { display: block; width: 24px; height: 24px; }
   .menu-toggle.is-on { color: var(--green-dark); }
   .menu-toggle .eye-off, .menu-toggle.is-on .eye { display: block; }
@@ -632,6 +639,15 @@
       <label>Enlace a la receta original (opcional, ej. Instagram, blog...)</label>
       <input type="text" id="newUrl" placeholder="https://...">
     </div>
+    <div class="field" id="photoField">
+      <label for="photoInput">Foto (opcional)</label>
+      <div class="photo-field">
+        <img id="photoPreview" alt="Foto elegida" hidden>
+        <input type="file" id="photoInput" accept="image/*" hidden>
+        <button type="button" class="btn secondary small" id="photoPick">Elegir foto</button>
+        <button type="button" class="btn danger small" id="photoRemove" hidden>Quitar</button>
+      </div>
+    </div>
     <div class="modal-actions">
       <button class="btn secondary" id="cancelModal">Cancelar</button>
       <button class="btn" id="saveRecipe">Guardar receta</button>
@@ -981,6 +997,8 @@ let notes = [];        // [{id,date:"YYYY-MM-DD",time:"HH:MM"|"",text}]
 let tasks = [];        // [{id,text,done,owner,dueDate:"YYYY-MM-DD"|"",category}]
 let sharedReady = false; // false si el Code.gs publicado aún no conoce la agenda ni los pendientes
 let sharedEdits = 0;   // sube con cada cambio local, para descartar recargas que empezaron antes
+let photoStamps = {};  // { idReceta: versión de su foto }
+let photosReady = false; // false si el Code.gs publicado aún no sabe guardar fotos
 let appOffline = false; // true si se está mostrando la copia de caché por fallo de conexión
 let currentMonthKey = null; // mes de "Menú niños" al abrir; se fija en applyLoadedData()
 
@@ -1063,6 +1081,8 @@ function applyLoadedData(data) {
   });
 
   applySharedLists(data);
+  photosReady = !!data.photos;
+  photoStamps = data.photos || {};
 
   const today = new Date();
   ensureMonth(monthKeyOf(today.getFullYear(), today.getMonth()));
@@ -1215,8 +1235,101 @@ async function deleteRecipeRemote(id) {
   const res = await postToSheet({ resource: "recipe", action: "delete", id });
   if (!res) return false;
   recipesStore = recipesStore.filter(r => r.id !== id);
+  delete photoStamps[id];
   return true;
 }
+
+/* ---------- Fotos de las recetas ----------
+   No vienen con el resto de datos: se piden de pocas en pocas, cuando su
+   tarjeta entra en pantalla, y se guardan en este dispositivo (IndexedDB)
+   hasta que cambie su versión. */
+const PHOTO_DB = "recetario_fotos";
+const PHOTO_MAX_CHARS = 180000; // lo que cabe en la hoja "Fotos"
+const photoMemory = new Map(); // idReceta -> { stamp, data }
+let photoQueue = new Map();    // idReceta -> [resolve, ...]
+
+function photoStore(mode, run) {
+  return new Promise(resolve => {
+    try {
+      const open = indexedDB.open(PHOTO_DB, 1);
+      open.onupgradeneeded = () => open.result.createObjectStore("fotos");
+      open.onerror = () => resolve(null);
+      open.onsuccess = () => {
+        const db = open.result, req = run(db.transaction("fotos", mode).objectStore("fotos"));
+        req.onsuccess = () => { resolve(req.result || null); db.close(); };
+        req.onerror = () => { resolve(null); db.close(); };
+      };
+    } catch (err) { resolve(null); } // sin almacenamiento: se pedirán cada vez
+  });
+}
+function rememberPhoto(id, photo) {
+  photoMemory.set(id, photo);
+  photoStore("readwrite", s => s.put(photo, id));
+}
+async function getPhoto(id) {
+  const stamp = photoStamps[id];
+  if (!stamp) return null;
+  let photo = photoMemory.get(id) || await photoStore("readonly", s => s.get(id));
+  if (!photo || photo.stamp !== stamp) {
+    const data = await requestPhoto(id);
+    if (!data) return null;
+    photo = { stamp, data };
+    rememberPhoto(id, photo);
+  }
+  photoMemory.set(id, photo);
+  return photo.data;
+}
+function requestPhoto(id) {
+  return new Promise(resolve => {
+    if (!photoQueue.size) setTimeout(sendPhotoQueue, 60);
+    photoQueue.set(id, (photoQueue.get(id) || []).concat(resolve));
+  });
+}
+function sendPhotoQueue() {
+  const entries = [...photoQueue];
+  photoQueue = new Map();
+  for (let i = 0; i < entries.length; i += 6) {
+    const batch = entries.slice(i, i + 6);
+    callSheetApi({ resource: "photo", action: "get", ids: batch.map(b => b[0]) }).then(res => {
+      const photos = (res && res.photos) || {};
+      batch.forEach(([id, resolvers]) => resolvers.forEach(done => done(photos[id] || null)));
+    });
+  }
+}
+async function savePhotoRemote(id, data) {
+  const res = await postToSheet(data ? { resource: "photo", action: "set", id, data } : { resource: "photo", action: "delete", id });
+  if (!res) return false;
+  if (data) { photoStamps[id] = res.stamp; rememberPhoto(id, { stamp: res.stamp, data }); }
+  else { delete photoStamps[id]; photoMemory.delete(id); photoStore("readwrite", s => s.delete(id)); }
+  return true;
+}
+/** Reduce la foto hasta que quepa en la hoja. */
+async function shrinkPhoto(file) {
+  const bitmap = await createImageBitmap(file);
+  for (let side = 1000; side >= 400; side -= 150) {
+    const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    for (const quality of [0.82, 0.7]) {
+      const data = canvas.toDataURL("image/jpeg", quality);
+      if (data.length <= PHOTO_MAX_CHARS) return data;
+    }
+  }
+  throw new Error("la foto pesa demasiado");
+}
+const photoObserver = new IntersectionObserver(entries => entries.forEach(async entry => {
+  if (!entry.isIntersecting) return;
+  const box = entry.target;
+  photoObserver.unobserve(box);
+  const data = await getPhoto(box.dataset.id);
+  if (!data) return;
+  const img = document.createElement("img");
+  img.src = data;
+  img.alt = box.dataset.name;
+  box.replaceChildren(img);
+}), { rootMargin: "300px" });
 
 function allRecipes() { return recipesStore; }
 function findRecipeByName(name) {
@@ -1430,6 +1543,7 @@ function renderRecipes() {
     const aud = recipeAudiences(r);
     const audienceTag = aud.length === 1 ? `<span class="tag audience">${aud[0] === "Niños" ? "Solo niños" : "Solo adultos"}</span>` : "";
     card.innerHTML = `
+      ${photoStamps[r.id] ? `<div class="photo"></div>` : ""}
       <h3>${escapeHtml(r.name)}</h3>
       <button type="button" class="menu-toggle">
         <svg class="eye" viewBox="0 0 512 512" aria-hidden="true"><use href="#icon-eye"/></svg>
@@ -1442,6 +1556,12 @@ function renderRecipes() {
       ${r.url ? `<div class="recipe-link"><a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">🔗 Ver receta original</a></div>` : ""}
       <div class="card-actions"></div>
     `;
+    const photoBox = card.querySelector(".photo");
+    if (photoBox) {
+      photoBox.dataset.id = r.id;
+      photoBox.dataset.name = r.name;
+      photoObserver.observe(photoBox);
+    }
     const menuToggle = card.querySelector(".menu-toggle");
     const showInMenu = on => {
       card.classList.toggle("menu-excluded", !on);
@@ -1535,6 +1655,7 @@ document.getElementById("addRecipeBtn").onclick = () => {
   document.getElementById("importUrlInput").value = "";
   document.getElementById("importUrlStatus").textContent = "";
   document.getElementById("importUrlField").style.display = "block";
+  resetPhotoField(null);
   renderModalChips();
   document.getElementById("modalBackdrop").classList.add("show");
 };
@@ -1553,9 +1674,39 @@ function openEditRecipeModal(id) {
   document.getElementById("newIngredients").value = (r.ingredients || []).join(", ");
   document.getElementById("newAllergens").value = (r.allergens || []).join(", ");
   document.getElementById("newUrl").value = r.url || "";
+  resetPhotoField(id);
   renderModalChips();
   document.getElementById("modalBackdrop").classList.add("show");
 }
+let newPhoto; // undefined: sin cambios · "": quitarla · data URL: foto nueva
+function showPhotoPreview(data) {
+  document.getElementById("photoPreview").hidden = !data;
+  if (data) document.getElementById("photoPreview").src = data;
+  document.getElementById("photoRemove").hidden = !data;
+  document.getElementById("photoPick").textContent = data ? "Cambiar foto" : "Elegir foto";
+}
+async function resetPhotoField(recipeId) {
+  newPhoto = undefined;
+  document.getElementById("photoInput").value = "";
+  document.getElementById("photoField").hidden = !photosReady;
+  showPhotoPreview(null);
+  const data = recipeId && await getPhoto(recipeId);
+  if (data && newPhoto === undefined && editingRecipeId === recipeId) showPhotoPreview(data);
+}
+document.getElementById("photoPick").onclick = () => document.getElementById("photoInput").click();
+document.getElementById("photoRemove").onclick = () => { newPhoto = ""; showPhotoPreview(null); };
+document.getElementById("photoInput").onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    newPhoto = await shrinkPhoto(file);
+    showPhotoPreview(newPhoto);
+  } catch (err) {
+    console.error("No se ha podido leer la foto:", err);
+    alert("No se ha podido leer esa foto. Prueba con otra en formato JPG o PNG.");
+  }
+  e.target.value = "";
+};
 document.getElementById("cancelModal").onclick = () => document.getElementById("modalBackdrop").classList.remove("show");
 
 document.getElementById("importUrlBtn").onclick = async () => {
@@ -1635,7 +1786,10 @@ document.getElementById("saveRecipe").onclick = async () => {
       inMenu: true
     };
     ok = await createRecipeRemote(created);
+    // Ya existe: si ahora fallara la foto, volver a guardar no la duplica.
+    if (ok) editingRecipeId = created.id;
   }
+  if (ok && newPhoto !== undefined) ok = await savePhotoRemote(editingRecipeId, newPhoto);
 
   saveBtn.disabled = false;
   saveBtn.textContent = originalLabel;
@@ -3041,7 +3195,7 @@ function lockApp() {
   const triedKey = appKey;
   appKey = "";
   // Sin clave válida no se deja tampoco la copia guardada en este dispositivo.
-  try { localStorage.removeItem(LS_APP_KEY); localStorage.removeItem(LS_APP_CACHE); } catch (e) { /* nada guardado */ }
+  try { localStorage.removeItem(LS_APP_KEY); localStorage.removeItem(LS_APP_CACHE); indexedDB.deleteDatabase(PHOTO_DB); } catch (e) { /* nada guardado */ }
   document.getElementById("lockSubmit").textContent = "Entrar";
   const error = document.getElementById("lockError");
   error.hidden = !triedKey;
@@ -3080,7 +3234,7 @@ document.getElementById("lockForm").onsubmit = async (e) => {
 };
 document.getElementById("forgetKeyBtn").onclick = () => {
   if (!confirm("La app volverá a pedir la clave en este dispositivo. ¿Continuar?")) return;
-  try { localStorage.removeItem(LS_APP_KEY); localStorage.removeItem(LS_APP_CACHE); } catch (e) { /* nada guardado */ }
+  try { localStorage.removeItem(LS_APP_KEY); localStorage.removeItem(LS_APP_CACHE); indexedDB.deleteDatabase(PHOTO_DB); } catch (e) { /* nada guardado */ }
   location.reload();
 };
 

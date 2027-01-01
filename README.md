@@ -21,7 +21,7 @@ index.html  ──fetch/POST──>  Google Apps Script (Web App)  ──lee/esc
   va por `POST` con `{key, resource, action, ...}`; `resource: "all"`
   devuelve todo el estado y el resto son cambios
   (`recipe`, `day`, `frozen`, `shopStore`, `shopManual`, `shopHidden`,
-  `note`, `task`, `importUrl`).
+  `note`, `task`, `photo`, `importUrl`).
   - `importUrl`: botón "Importar" del modal de añadir receta. Descarga la
     URL en el propio servidor (sin líos de CORS) y busca datos
     schema.org/Recipe (`<script type="application/ld+json">`). Si la página
@@ -63,6 +63,10 @@ index.html  ──fetch/POST──>  Google Apps Script (Web App)  ──lee/esc
     hay dos, el postre pasa a ser "Yogur natural de cabra".
   - **Nunca zumos** (recetas cuyo nombre es un zumo) **ni pescados con mucho
     mercurio** (pez espada/emperador, panga, atún rojo, tiburón, lucio).
+- Cada receta puede llevar una **foto**, que se elige al añadirla o editarla.
+  La app la reduce y la guarda en la pestaña `Fotos` de la Sheet, no en este
+  repo, que es público. Se descargan solo al verse en pantalla y quedan
+  guardadas en el dispositivo.
 - Cada receta tiene también un campo **Público** (niños / adultos / ambos),
   editable desde el mismo modal de añadir/editar receta. Las recetas sin
   este campo (las que ya tenías) se consideran válidas para ambos.
@@ -105,7 +109,7 @@ index.html  ──fetch/POST──>  Google Apps Script (Web App)  ──lee/esc
   Para cambiarla basta con editar la propiedad: la app la volverá a pedir en
   todos los dispositivos. Es una sola clave para todos, no hay usuarios.
 - **Pestañas de la Sheet**: `Recetas`, `MenuDias`, `Congelados`,
-  `CompraTiendas`, `CompraManual`, `CompraOculta`, `Agenda`, `Pendientes`. Se pueden editar también
+  `CompraTiendas`, `CompraManual`, `CompraOculta`, `Agenda`, `Pendientes`, `Fotos`. Se pueden editar también
   a mano directamente en la hoja — la app las vuelve a leer en cada recarga.
 - Si en algún momento no hay conexión con la Sheet, la app muestra la
   última copia guardada en `localStorage` del navegador (con un aviso) y no
