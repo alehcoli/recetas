@@ -2307,6 +2307,7 @@ const PICADA_RE = /\b(carne picada|alb[oó]ndigas?|hamburguesas?)(?:\s+de\s+([a-
 const NO_TERNERA_RE = /^(pollo|pavo|cerdo|cordero|conejo|pescado|merluza|bacalao|at[uú]n|salm[oó]n|sepia|calamar|garbanzos?|lentejas?|alubias?|verduras?|quinoa|espinacas?|calabac[ií]n|berenjenas?|setas|champi[ñn]ones)$/i;
 const VEGETAL_RE = /\b(vegetal|veganas?|tofu|soja|seit[aá]n)\b/i;
 function mentionsTernera(text) {
+  text = text.replace(/coraz[oó]n de buey/gi, ""); // es un tomate
   if (TERNERA_RE.test(text)) return true;
   if (VEGETAL_RE.test(text)) return false;
   const hits = [...text.matchAll(PICADA_RE)];
